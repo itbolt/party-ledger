@@ -172,4 +172,36 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 .dmt input{min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:4px 8px;width:100%}
 code{font-size:14px;background:var(--field);padding:2px 6px;border-radius:4px;border:1px solid var(--line)}
 </style>
+<style>
+/* Sheet top: abilities on the left, vitals on the right; every box sized by its content */
+.toprow{display:grid;gap:12px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);margin-bottom:14px;align-items:start}
+.abrow{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.vitals{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}
+.vitals .hpx{grid-column:1/-1}
+.abx{container-type:inline-size;padding:10px 6px 12px;gap:4px;align-content:start}
+.abx .lbl{font-size:12px;line-height:1.2;min-height:15px}
+.abx .short{display:none}
+@container (max-width:118px){.abx .full{display:none}.abx .short{display:inline}}
+.abx .big{font-size:30px;min-height:40px;line-height:1}
+.abx input{margin:0;width:56px;min-height:32px}
+.stx{padding:10px 8px;gap:2px;min-height:0}
+.stx b{font-size:26px;line-height:1.1}
+.stx .lbl{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.stx input[type=checkbox]{width:26px;height:26px;margin:4px auto}
+.hpx{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:6px 14px;align-items:center;padding:10px 14px}
+.hpx>.lbl{grid-column:1/-1;text-align:left}
+.hpx .nums{gap:12px;justify-content:start;align-items:center}
+.hpx .nums b{font-size:34px}.hpx .sl{font:400 28px Cinzel,serif;opacity:.45}
+.hpx .tmpb b{font-size:22px;color:var(--gold)}
+.hpx .ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hpx .ctl input{grid-column:1/-1;width:100%;min-height:38px}
+.hpx .ctl .btn{min-height:38px;padding:0 6px;font-size:15px}
+.nums2 .stx .lbl{font-size:12px}.toprow .nums2{margin:10px 0 0}
+.ed td select{min-width:76px}.ed td input:not([type=checkbox]){min-width:64px}.ed{min-width:640px}.nums2{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.strip .stx b{font-size:28px}
+.strip{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:900px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:1180px){.toprow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.abrow{grid-template-columns:repeat(3,minmax(0,1fr))}.hpx{grid-template-columns:minmax(0,1fr)}}
+</style>
 </body></html>
