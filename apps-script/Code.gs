@@ -157,6 +157,21 @@ function handle(req, who) {
       tab('Players').appendRow([safe(name), key, req.role === 'dm' ? 'dm' : 'player']);
       return { ok: true, key: key, v: bump() };
     }
+    case 'setRole': {
+      if (!isDM) return { error: 'dm_only' };
+      const role = req.role === 'dm' ? 'dm' : 'player';
+      const sh = tab('Players'), rows = values(sh);
+      let r = -1, dms = 0;
+      for (let i = 1; i < rows.length; i++) {
+        if (!rows[i][0]) continue;
+        if (String(rows[i][2] || '').toLowerCase() === 'dm') dms++;
+        if (String(rows[i][0]).toLowerCase() === String(req.name || '').toLowerCase()) r = i;
+      }
+      if (r < 0) return { error: 'not_found' };
+      if (role === 'player' && String(rows[r][2] || '').toLowerCase() === 'dm' && dms <= 1) return { error: 'last_dm' };
+      sh.getRange(r + 1, 3).setValue(role);
+      return { ok: true, v: bump() };
+    }
   }
   return { error: 'unknown_action' };
 }
