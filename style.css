@@ -188,3 +188,8 @@ details.box>.fields,details.box>p{margin:0 14px 12px}
 .ib{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:600 14px/1 "Crimson Pro",serif;color:var(--mute);cursor:help;vertical-align:middle}
 .ib:hover{color:var(--red)}
 @media (hover:hover){.pick .ib{opacity:.55}.pick:hover .ib{opacity:1}}
+
+details.subx>summary{cursor:pointer;font-weight:600;color:var(--red)}
+.subgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}
+.subc{margin:0}.subc.on{outline:2px solid var(--red)}
+.subc .feats{margin-top:8px}
