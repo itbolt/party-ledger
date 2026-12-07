@@ -7,11 +7,14 @@ The website is only the nice-looking face of it: **all the data lives in a Googl
 
 - **Website** (`index.html`, `app.js`, `srd.js`, `seed.js`, `config.js`): hosted on GitHub Pages.
 - **Google Sheet**: the database. Tabs:
+  - **One tab per character**, in the "DND Character Sheet" layout: sections marked with an `x` in column A (Character Identity, Ability Scores, Skills, Combat Information, Actions, Spellcasting, Equipment and so on). Edit anything in a character tab and the website follows. The website writes back into the same cells, adds rows when a list such as spells or gear grows, and never overwrites a cell that holds a formula.
+  - **Blank Character** (optional): copy this tab in from your template spreadsheet. New characters are made by copying it, so they keep its formatting. Without it, the script builds a plain version of the same layout.
   - **Players**: name, key and role (`player` or `dm`). Each friend signs in to the website with their key.
-  - **Characters**: one row per character. The summary columns (Name, Level, HP, Max HP, AC, the six scores, Conditions and so on) are the source of truth. Edit them in the sheet and the website follows. The full sheet is in the `Data (JSON)` column.
+  - **Characters**: the index. It records which tab belongs to which player, plus extra details the layout has no room for, such as feat choices and level-up history.
   - **Library**: classes, subclasses, species, backgrounds and spells your table adds.
   - **History**: saved versions of characters, used for restoring and for undeleting.
   - **DM**: the DM screen (initiative tracker, custom monsters).
+- **Existing character tabs**: in any spreadsheet that uses this layout, right-click a tab, choose **Copy to → Existing spreadsheet**, and pick the ledger. The next time the site syncs, it picks the tab up. If the tab's Player cell matches a name in Players, that player owns it.
 - **Apps Script** (`apps-script/Code.gs`): a small script attached to the sheet that the website talks to.
 
 ## One-time setup (DM)
@@ -27,7 +30,7 @@ The website is only the nice-looking face of it: **all the data lives in a Googl
 5. Open the website and sign in with your DM key.
 6. Add each friend on the party page under **Players and keys**, then send them their key.
 
-If you change `Code.gs` later, use **Deploy → Manage deployments → Edit → New version** so the URL stays the same.
+To update `Code.gs` later, paste in the new version and save. Then go to **Deploy → Manage deployments**, click the pencil, set **Version** to **New version**, and press **Deploy**. The URL stays the same.
 
 ## Who can change what
 
