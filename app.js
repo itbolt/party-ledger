@@ -150,7 +150,7 @@ function party(){const ALL=Object.entries(chars).sort((a,b)=>(a[1].name||'').loc
  const card=([id,c])=>{const w=c.max>0?Math.max(0,Math.min(100,c.hp/c.max*100)):0;return`<a class="box pc" href="#c-${esc(id)}"><div class="top"><div class="seal">${seal(c.name)}</div><div><h3>${esc(c.name||'Unnamed character')}</h3><div class="sub">${esc(line(c))}${c.player||owner[id]?` · played by ${esc(c.player||owner[id])}`:''}</div></div></div>
   <div class="row" style="justify-content:space-between"><span class="lbl">Hit points</span><span><b>${esc(c.hp)}</b> / ${esc(c.max)}${c.tmp>0?` (+${esc(c.tmp)} temp)`:''}</span></div><div class="hpbar"><i class="${w<=33?'lo':''}" style="width:${w}%"></i></div>
   <div class="mini"><div><b>${esc(c.ac)}</b><small>AC</small></div><div><b>${10+skv(c,9)}</b><small>Pass. Perc.</small></div><div><b>${fmt(mod(c.ab.dex))}</b><small>Init.</small></div><div><b>${dcv(c)}</b><small>Spell DC</small></div></div>
-  ${c.cond?`<div class="cond">${esc(c.cond)}</div>`:''}</a>`};
+  ${c.raging?'<div class="cond" style="color:#8a1c12;font-weight:700">Raging</div>':''}${c.cond?`<div class="cond">${esc(c.cond)}</div>`:''}</a>`};
  return`<div class="ph"><div><div class="lbl">Dungeon Master’s view</div><h1>The Party</h1></div><div class="row" style="margin-left:auto"><a class="btn" href="#dm">DM screen</a><a class="btn" href="#brew">Library &amp; homebrew</a>${ro?'':'<a class="btn pri" href="#create">+ Create a character</a>'}</div></div>
  ${mode==='local'?`<div class="warnbox">Not connected to a Google Sheet yet, so everything is saved in this browser only. <button class="btn" id="setapi" style="margin-left:6px">Connect a sheet</button></div>`:''}
  ${unassigned(ALL)}${campBar(ALL)}
@@ -390,8 +390,9 @@ manage:()=>`<p class="note" style="margin-bottom:8px">Copy this character’s da
 function sheet(){const c=C,dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>`,cl=fCls(c.cls),sb=cl&&c.level>=cl.subLv&&!c.sub;
  return`<div class="sh"><div class="seal" style="width:64px;height:64px;font-size:26px">${seal(c.name)}</div>
  <div><h1 data-f="name"></h1><div class="sub" data-f="line"></div></div>
- <div class="acts"><a class="btn" href="#party" style="display:grid;place-items:center;text-decoration:none;color:inherit">← Party</a><button class="btn" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button><button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>${canChar(CID)?'<button class="btn" id="editb" title="Reopen this character in the step-by-step builder">Edit in builder</button>':''}${c.level<20?'<button class="btn gold" id="lvup">Level up</button>':''}<button class="btn" data-rest="short">Short rest</button><button class="btn pri" data-rest="long">Long rest</button></div></div>
+ <div class="acts"><a class="btn" href="#party" style="display:grid;place-items:center;text-decoration:none;color:inherit">← Party</a><button class="btn" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button><button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>${canRage(c)?`<button class="btn rageb${c.raging?' on':''}" id="rageb" aria-pressed="${!!c.raging}">${c.raging?'Raging · End rage':'Rage'}</button>`:''}${canChar(CID)?'<button class="btn" id="editb" title="Reopen this character in the step-by-step builder">Edit in builder</button>':''}${c.level<20?'<button class="btn gold" id="lvup">Level up</button>':''}<button class="btn" data-rest="short">Short rest</button><button class="btn pri" data-rest="long">Long rest</button></div></div>
  <div class="row" style="justify-content:space-between;margin:-6px 0 12px"><span class="note">${owner[CID]?`Owner: <b>${esc(owner[CID])}</b> · `:''}${meta[CID]?.at?`Last change by ${esc(meta[CID].by||'someone')} ${ago(meta[CID].at)}`:''}</span>${rollModeHtml()}</div>
+ ${c.raging?`<div class="ragebar"><b>Raging</b><span>Resistance to bludgeoning, piercing and slashing damage</span><span>+${rageDmg(c)} damage on Strength attacks (added to your damage rolls)</span><span>Advantage on Strength checks and saves (rolled for you)</span><span>No spellcasting or concentration</span><span class="note">Lasts up to 10 minutes; it ends early if your turn ends without attacking, forcing a save or extending it, or if you put on heavy armor or are Incapacitated.</span></div>`:''}
  ${canChar(CID)?'':`<p class="warnbox">This is ${esc(owner[CID]||'another player')}’s sheet. Only they and the DM can change it, so it’s read-only for you.</p>`}
  ${sb?`<p class="warnbox">${esc(c.name)} can choose a ${esc(cl.name)} subclass. Type it under “Edit name, class, level and vitals”, or add your own in the Homebrew workshop.</p>`:''}
  <details class="box" style="margin-bottom:14px"><summary class="lbl" style="cursor:pointer;min-height:28px">Edit name, class, level and vitals</summary><div class="fields" style="margin-top:10px">
@@ -524,6 +525,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(b.id==='mk'){create();return}
  /* level up */
  if(b.id==='lvup'){luOpen(C.level+1);return}
+ if(b.id==='rageb'){if(!canChar(CID))return;if(C.raging){C.raging=false;touch(CID,'Rage ended');render();toast('Rage ended');return}const u=(C.use||[]).find(x=>x.n==='Rage');if(u&&(+u.u||0)>=(+u.m||0)){toast('No Rage uses left. They come back on a Long Rest (one comes back on a Short Rest).');return}if(u)u.u=(+u.u||0)+1;if(C.conc)C.conc=false;C.raging=true;touch(CID,'Started raging');render();toast(`Raging!${u?` ${u.m-u.u} of ${u.m} uses left.`:''}`);return}
  if(b.id==='editb'){W=wFromChar(C);location.hash='create';return}
  if(b.id==='luX'||b.id==='luX2'){LU=null;luRender();return}
  if(b.id==='luRoll'){LU.roll=1+Math.floor(Math.random()*(fCls(C.cls)?.hd||+String(C.hd).replace(/\D/g,'')||8));luRender();return}
@@ -542,8 +544,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  /* sheet */
  if(!C)return;
  if(d.tab){tab=d.tab;render();return}
- if(d.roll){const m=parseInt(F(d.roll))||0,x=d20(),tot=x.r+m,crit=x.r===20;if(d.roll.startsWith('atk:'))CRIT=crit?+d.roll.split(':')[1]:null;const s=`${esc(C.name)} · ${esc(d.lbl)}: d20 ${x.txt} ${fmt(m)} = <b>${tot}</b>${crit?' · natural 20!'+(d.roll.startsWith('atk:')?' Damage dice double on the next damage roll.':''):x.r===1?' · natural 1':''}`;toast(s);logRoll(s);return}
- if(d.dmg!=null){const i=+d.dmg,a=C.atk[i];if(!a)return;const crit=CRIT===i;CRIT=null;const x=rollExpr(a.d,crit);if(!x){toast('No dice found in that damage text');return}const s=`${esc(C.name)} · ${esc(a.n)} damage${crit?' (critical)':''}: ${esc(x.txt)} = <b>${x.t}</b>`;toast(s);logRoll(s);return}
+ if(d.roll){if(C.raging&&strRoll(d.roll)&&RMX==null)RMX=RM<0?0:1;const m=parseInt(F(d.roll))||0,x=d20(),tot=x.r+m,crit=x.r===20;if(d.roll.startsWith('atk:'))CRIT=crit?+d.roll.split(':')[1]:null;const s=`${esc(C.name)} · ${esc(d.lbl)}: d20 ${x.txt} ${fmt(m)} = <b>${tot}</b>${crit?' · natural 20!'+(d.roll.startsWith('atk:')?' Damage dice double on the next damage roll.':''):x.r===1?' · natural 1':''}`;toast(s);logRoll(s);return}
+ if(d.dmg!=null){const i=+d.dmg,a=C.atk[i];if(!a)return;const crit=CRIT===i;CRIT=null;const x=rollExpr(a.d,crit);if(!x){toast('No dice found in that damage text');return}const rg=C.raging&&a.a==='str'&&a.k!=='Save DC'?rageDmg(C):0;if(rg){x.t+=rg;x.txt+=` + ${rg} rage`}const s=`${esc(C.name)} · ${esc(a.n)} damage${crit?' (critical)':''}: ${x.txt} = <b>${x.t}</b>`;toast(s);logRoll(s);return}
  if(d.dice){const x=rollExpr(d.dice);if(x){const s=`${esc(C.name)} · ${esc(d.lbl)}: ${esc(x.txt)} = <b>${x.t}</b>`;toast(s);logRoll(s)}return}
  if(b.id==='freedb'){const e=$('#freed').value.trim(),x=rollExpr(e);if(!x){toast('Type dice like 2d6+3');return}const s=`${esc(C.name)} · ${esc(e)}: ${esc(x.txt)} = <b>${x.t}</b>`;toast(s);logRoll(s);return}
  if(b.id==='undo'){undo(-1);return}
@@ -570,7 +572,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   if(d.hp==='heal'){if(C.hp===0)C.ds={s:0,f:0};C.hp=Math.min(C.max,C.hp+a);toast(`${esc(C.name)} heals ${a}`)}
   if(d.hp==='tmp'){C.tmp=a;toast(`Temp HP set to ${a}`)}
   $('#amt').value='';ch();render();return}
- if(d.rest){C.use.forEach(u=>{if(u.r==='Short Rest'||d.rest==='long')u.u=0});
+ if(d.rest){C.raging=false;if(d.rest==='short'){const ru=(C.use||[]).find(x=>x.n==='Rage');if(ru&&ru.u>0)ru.u--}C.use.forEach(u=>{if(u.r==='Short Rest'||d.rest==='long')u.u=0});
   if(d.rest==='long'){C.hp=C.max;C.tmp=0;C.hdu=0;C.ds={s:0,f:0};C.slots.forEach(s=>s.u=0);C.conc=false}
   labels[CID]=d.rest==='long'?'Long rest':'Short rest';ch();render();toast(d.rest==='long'?'Long rest: fully restored':'Short rest: short-rest abilities recharged. Spend hit dice above.');return}
  if(b.id==='cp'){navigator.clipboard?.writeText($('#io').value).then(()=>$('#iom').textContent='Copied.',()=>{$('#io').select();$('#iom').textContent='Select all and copy.'});return}
@@ -627,6 +629,9 @@ function featRevert(c,rec){const ap=rec.ap;if(!ap)return;if(ap.ab)c.ab[ap.ab]=(+
 const featHpL=c=>(c.feats||[]).filter(r=>!r.pending).reduce((s,r)=>s+(FD(r.n)?.hpL||0),0);
 function featAuto(c,rec){if(!featNeeds(c,rec).length)featApply(c,rec);return rec}
 /* class numbers */
+const canRage=c=>fCls(c.cls)?.name==='Barbarian'||(c.use||[]).some(u=>u.n==='Rage');
+const rageDmg=c=>parseInt((numsFor(c).find(x=>/rage damage/i.test(x.n))||{}).v)||2;
+const strRoll=r=>r==='mod:str'||r==='sv:str'||(/^sk:\d+$/.test(r)&&SK[+r.slice(3)]?.[1]==='str');
 function numsFor(c){const out=[],cl=fCls(c.cls),L=Math.min(20,Math.max(1,+c.level||1));const add=(arr,src)=>(arr||[]).forEach(n=>{const v=n.by?.[L-1];if(v&&v!=='—')out.push({n:n.n,v:String(v),roll:n.roll,src})});
  if(cl){add(cl.nums,cl.name);const sb=cl.subs.find(s=>lc(s.name)===lc(c.sub));if(sb)add(sb.nums,sb.name)}add(fSp(c.species)?.nums,c.species);
  if(cl&&SR().MASTERYCOUNT[cl.name]&&!out.some(o=>o.n==='Weapon Masteries'))out.push({n:'Weapon Masteries',v:String(SR().MASTERYCOUNT[cl.name][L-1]),src:cl.name});return out}

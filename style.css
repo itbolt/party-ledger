@@ -224,3 +224,8 @@ table.ed{table-layout:fixed}
 .campbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 0 16px}
 .pcw{display:grid;gap:6px;align-content:start}
 .campmv{display:flex;gap:8px;align-items:center;padding:0 4px}.campmv select{min-height:34px;flex:1}
+
+/* rage */
+.rageb.on{background:#8a1c12;color:#fff;border-color:#5e0f09;box-shadow:0 0 0 3px light-dark(#f3c9bf,#5e1a12)}
+.ragebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:0 0 12px;padding:10px 16px;border-radius:10px;background:light-dark(#f7dcd4,#3d1712);border:1px solid #8a1c12}
+.ragebar b{color:#8a1c12;font-family:Cinzel,serif;font-size:18px}.ragebar span{font-size:15px}
