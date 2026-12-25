@@ -210,3 +210,17 @@ table.ed{table-layout:fixed}
 .ed td select{padding-inline:6px 2px}
 .ed .x{min-width:0;width:38px;padding:0}
 .ed input[type=number]{padding-inline:8px 2px}
+
+/* builder: feats and pending choices */
+.fgrid{display:grid;gap:12px}
+.fcard{padding:14px}.fcard.need{border-color:var(--red)}
+.bang{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font:700 13px/1 system-ui,sans-serif;font-style:normal;flex:none}
+.pend{margin-top:14px;border:1px solid var(--red);border-radius:10px;padding:12px 16px;background:light-dark(#fbefe6,#2e1d16)}
+.pend.ok{border-color:var(--line);background:none;padding:8px 12px}
+.pend ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.pend li{display:flex;gap:8px;align-items:center}
+.steps .bang{width:17px;height:17px;font-size:11px;margin-left:4px}
+
+/* campaigns */
+.campbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 0 16px}
+.pcw{display:grid;gap:6px;align-content:start}
+.campmv{display:flex;gap:8px;align-items:center;padding:0 4px}.campmv select{min-height:34px;flex:1}
