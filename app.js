@@ -417,7 +417,7 @@ function diceUi(){return`<button class="dicefab${TRAY?' on':''}" id="fabb" aria-
  <div class="tray box" ${TRAY?'':'hidden'}><div class="row" style="justify-content:space-between"><b class="lbl">Roll dice</b><button class="x" id="trx" aria-label="Close">×</button></div>
  <div class="trd">${[4,6,8,10,12,20,100].map(n=>`<button class="die" data-trd="${n}">d${n}${TR.d[n]?`<i>${TR.d[n]}</i>`:''}</button>`).join('')}</div>
  <div class="row" style="gap:6px;margin:8px 0"><span class="note">Modifier</span><button class="btn sm" data-trm="-1">−</button><b style="min-width:28px;text-align:center">${TR.m>=0?'+':''}${TR.m}</b><button class="btn sm" data-trm="1">+</button></div>
- <div class="trpool">${trExpr()||'<span class="note">Tap dice to add them</span>'}</div>${RM&&!TR.d[20]?`<p class="note" style="font-size:12px;margin:4px 0 0;text-align:center">${RM>0?'Advantage':'Disadvantage'} only changes d20 rolls, so other dice roll normally.</p>`:''}
+ <label class="row note" style="gap:6px;font-size:13px;margin-bottom:6px"><input type="checkbox" data-animtoggle="1" ${ls.get('ledger-anim')!=='off'?'checked':''}> Animate dice rolls</label><div class="trpool">${trExpr()||'<span class="note">Tap dice to add them</span>'}</div>${RM&&!TR.d[20]?`<p class="note" style="font-size:12px;margin:4px 0 0;text-align:center">${RM>0?'Advantage':'Disadvantage'} only changes d20 rolls, so other dice roll normally.</p>`:''}
  <div class="row" style="gap:6px;margin-top:8px"><button class="btn" id="trclr">Clear</button><button class="btn pri" id="trroll" ${trExpr()?'':'disabled'} style="flex:1">Roll</button></div>
  <div class="row" style="gap:6px;margin-top:8px"><input id="freed" placeholder="or type: 2d6+3" aria-label="Dice to roll" style="flex:1;min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:4px 8px"><button class="btn" id="freedb">Roll</button></div></div>
  <aside class="logp box" ${LOGOPEN?'':'hidden'}><div class="row" style="justify-content:space-between"><h2 class="sub2" style="margin:0">Roll log</h2><button class="x" id="logx" aria-label="Close">×</button></div>${mode==='sheets'?`<div class="lbl" style="margin-top:8px">Whole table</div><ul class="rlog" id="glog2">${glogHtml()}</ul><div class="lbl" style="margin-top:8px">This sheet</div>`:''}<ul class="rlog" id="rlog">${rlogHtml()}</ul></aside>`}
@@ -539,7 +539,13 @@ function render(){const h=location.hash.slice(1);pend=false;C=null;CID=null;cons
  if(h==='brew'&&BE&&!canLib(BE.id))view.querySelectorAll('#bsave,#bdel').forEach(e=>e.disabled=true);
  if(CID)undoInit();upd();luRender()}
 const busy=()=>{const a=document.activeElement;return a&&(view.contains(a)||$('#modal').contains(a))&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
-let tt;function toast(h,ms){const t=$('#toast');t.innerHTML=h;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||3400)}
+let tt;let ROLLED=[];const animOn=()=>ls.get('ledger-anim')!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DSHAPE={4:'50,6 94,88 6,88',6:'12,12 88,12 88,88 12,88',8:'50,4 94,50 50,96 6,50',10:'50,4 92,40 50,96 8,40',12:'50,4 94,36 78,92 22,92 6,36',20:'50,3 92,26 92,74 50,97 8,74 8,26',100:'50,4 92,40 50,96 8,40'};
+function diceAnim(R){document.getElementById('dice3')?.remove();const box=document.createElement('div');box.id='dice3';box.setAttribute('aria-hidden','true');
+ box.innerHTML=R.map((x,i)=>`<div class="die3${x.drop?' drop':''}${x.d===20&&!x.drop&&x.v===20?' crit':''}${x.d===20&&!x.drop&&x.v===1?' fumble':''}" style="--i:${i};--dx:${(Math.random()*160-80)|0}px;--rot:${(Math.random()<.5?360:720)*(Math.random()<.5?1:-1)}deg"><svg viewBox="0 0 100 100"><polygon points="${DSHAPE[x.d]||DSHAPE[6]}"/></svg><b>${x.v}</b><small>d${x.d}</small></div>`).join('');
+ document.body.appendChild(box);const nums=[...box.querySelectorAll('.die3 b')],t0=Date.now(),iv=setInterval(()=>{if(Date.now()-t0>650){clearInterval(iv);nums.forEach((n,i)=>n.textContent=R[i].v);box.classList.add('landed');return}nums.forEach((n,i)=>n.textContent=1+Math.floor(Math.random()*R[i].d))},55);
+ setTimeout(()=>box.classList.add('fade'),2600);setTimeout(()=>box.remove(),3200)}
+function toast(h,ms){if(ROLLED.length){const R=ROLLED.slice(0,14);ROLLED=[];if(animOn()){diceAnim(R);clearTimeout(tt);tt=setTimeout(()=>toast(h,ms),900);return}}const t=$('#toast');t.innerHTML=h;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||3400)}
 
 /* ================= Events ================= */
 const val=t=>t.type==='checkbox'?t.checked:t.dataset.num||t.type==='number'?(t.value===''?0:+t.value):t.value;
@@ -561,6 +567,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
  if(d.fc&&C){const[id,k2]=d.fc.split('.'),f=C.feats.find(x=>x.id===id);if(!f)return;if(k2==='ex1')f.ch.ex=t.value?[t.value]:[];else{f.ch[k2]=t.value;if(k2==='list')f.ch.sp=f.ch.sp.filter(n=>{const x=fSpell(n);return x&&x.cls.includes(t.value)})}ch();render();return}
  if(d.fset&&C){const[id,k2]=d.fset.split('.'),f=C.feats.find(x=>x.id===id),a=f.ch[k2],i=a.indexOf(d.v);if(t.checked&&i<0)a.push(d.v);if(!t.checked&&i>=0)a.splice(i,1);ch();render();return}
  if(d.fsp&&C){const f=C.feats.find(x=>x.id===d.fsp);if(f&&t.value&&!f.ch.sp.includes(t.value))f.ch.sp.push(t.value);ch();render();return}
+ if(d.animtoggle){ls.set('ledger-anim',t.checked?'on':'off');return}
  if(d.dmcadd&&isDM()){const c=chars[d.dmcadd];if(c&&t.value){const set=new Set(CONDN().filter(n=>condOn(c,n)).map(lc));set.add(lc(t.value));setCond(c,set,exhOf(c));if(INCAP.includes(lc(t.value))&&c.conc){c.conc=false;c.concSp=''}touch(d.dmcadd,`${t.value} added`);render()}return}
  if(d.lootgive!=null&&isDM()&&t.value){const it=DMS.loot.items[+d.lootgive],c=chars[t.value];if(it&&c){c.inv??=[];c.inv.push({c:true,n:it.n,q:+it.q||1,d:it.no||'',cat:'Loot'});touch(t.value,`Received ${it.n}`);DMS.loot.items.splice(+d.lootgive,1);saveDM();render();toast(`${esc(it.n)} given to ${esc(c.name)}.`)}return}
  if(d.jr&&isDM()){const k=CAMPF&&CAMPF!=='—'?CAMPF:'General';DMS.journal??={};DMS.journal[k]??={};DMS.journal[k][d.jr]=t.value;saveDM();return}
@@ -706,10 +713,10 @@ const carried=c=>{let w=0;(c.gear||[]).forEach(g=>w+=+g.w||0);(c.inv||[]).forEac
 /* dice */
 let RM=0,CRIT=null;const LOG=[];
 function rollExpr(expr,crit){let t=0,parts=[];const s=String(expr).replace(/−/g,'-');const re=/([+-])?\s*(\d*)d(\d+)|([+-])\s*(\d+)/gi;let m,any=false;
- while(m=re.exec(s)){any=true;if(m[3]){const n=(+m[2]||1)*(crit?2:1),d=+m[3],sg=m[1]==='-'?-1:1;if(d===20&&n===1&&curRM()){const x=d20();t+=sg*x.r;parts.push(`${sg<0?'−':''}d20 ${x.txt}`);continue}const rs=Array.from({length:Math.min(n,100)},()=>1+Math.floor(Math.random()*d));const sum=rs.reduce((a,b)=>a+b,0);t+=sg*sum;parts.push(`${sg<0?'−':''}${n}d${d} [${rs.join(', ')}]`)}else{const v=(m[4]==='-'?-1:1)*+m[5];t+=v;parts.push(v<0?'− '+Math.abs(v):'+ '+v)}}
+ while(m=re.exec(s)){any=true;if(m[3]){const n=(+m[2]||1)*(crit?2:1),d=+m[3],sg=m[1]==='-'?-1:1;if(d===20&&n===1&&curRM()){const x=d20();t+=sg*x.r;parts.push(`${sg<0?'−':''}d20 ${x.txt}`);continue}const rs=Array.from({length:Math.min(n,100)},()=>1+Math.floor(Math.random()*d));rs.forEach(v=>ROLLED.push({d,v}));const sum=rs.reduce((a,b)=>a+b,0);t+=sg*sum;parts.push(`${sg<0?'−':''}${n}d${d} [${rs.join(', ')}]`)}else{const v=(m[4]==='-'?-1:1)*+m[5];t+=v;parts.push(v<0?'− '+Math.abs(v):'+ '+v)}}
  return any?{t,txt:parts.join(' ')}:null}
 let RMX=null;const curRM=()=>RMX??RM;
-function d20(){const m=curRM(),a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20);if(!m)return{r:a,txt:`<b>${a}</b>`};const k=m>0?Math.max(a,b):Math.min(a,b),lo=k===a?b:a;return{r:k,txt:`(${m>0?'Advantage':'Disadvantage'}: <b>${k}</b>, <s>${lo}</s>)`}}
+function d20(){const m=curRM(),a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20);if(!m){ROLLED.push({d:20,v:a});return{r:a,txt:`<b>${a}</b>`}}const k=m>0?Math.max(a,b):Math.min(a,b),lo=k===a?b:a;ROLLED.push({d:20,v:k},{d:20,v:lo,drop:true});return{r:k,txt:`(${m>0?'Advantage':'Disadvantage'}: <b>${k}</b>, <s>${lo}</s>)`}}
 function logRoll(s){if(mode==='sheets'){const plain=s.replace(/<br>/g,' · ').replace(/<s>(.*?)<\/s>/g,'~$1').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");api('roll',{char:C?.name||'',text:plain}).then(()=>{SHARED.unshift({t:Date.now(),by:ME.name,ch:C?.name||'',s:plain});SHT=Math.max(SHT,Date.now()-1);const g=$('#glog');if(g)g.innerHTML=glogHtml()}).catch(()=>{})}LOG.unshift({t:new Date(),s});if(LOG.length>50)LOG.pop();const el=$('#rlog');if(el)el.innerHTML=rlogHtml();const lb=$('#logb');if(lb)lb.textContent=`Roll log (${LOG.length})`}
 const rlogHtml=()=>LOG.length?LOG.map(x=>`<li><small class="note">${x.t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small> ${x.s}</li>`).join(''):'<li class="note">No rolls yet.</li>';
 /* feats */

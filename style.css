@@ -345,3 +345,18 @@ textarea.grow.tall{min-height:88px}
 .loot{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.loot li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
 .loot select{min-height:32px;font-size:14px}
 .jtext{white-space:pre-wrap;font-size:16px;margin:2px 0 8px}
+
+/* dice roll animation */
+#dice3{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:flex;gap:14px;z-index:60;pointer-events:none;flex-wrap:wrap;justify-content:center;max-width:90vw}
+.die3{position:relative;width:74px;height:74px;display:grid;place-items:center;animation:tumble .8s cubic-bezier(.2,.8,.25,1.05) both;animation-delay:calc(var(--i)*45ms)}
+.die3 svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 10px #0006)}
+.die3 polygon{fill:var(--red);stroke:var(--gold);stroke-width:4;stroke-linejoin:round}
+.die3 b{position:relative;font:700 26px Cinzel,serif;color:#fff;text-shadow:0 2px 3px #0008}
+.die3 small{position:absolute;bottom:-18px;font:600 11px system-ui;color:var(--ink);opacity:.7}
+.die3.drop{opacity:.45;filter:grayscale(.6)}
+#dice3.landed .die3.crit polygon{fill:#b8860b;stroke:#fff3c4}#dice3.landed .die3.crit{animation:tumble .8s both,pop .5s .8s both}
+#dice3.landed .die3.fumble polygon{fill:#3b3b3b}
+#dice3.fade{opacity:0;transition:opacity .5s}
+@keyframes tumble{0%{transform:translate(var(--dx),220px) rotate(0) scale(.6);opacity:0}25%{opacity:1}70%{transform:translate(calc(var(--dx)*-.15),-30px) rotate(calc(var(--rot)*.9)) scale(1.05)}100%{transform:translate(0,0) rotate(var(--rot)) scale(1)}}
+@keyframes pop{50%{transform:rotate(var(--rot)) scale(1.25)}100%{transform:rotate(var(--rot)) scale(1)}}
+.die3 b{display:inline-block}
