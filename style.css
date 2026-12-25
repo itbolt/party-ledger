@@ -360,3 +360,16 @@ textarea.grow.tall{min-height:88px}
 @keyframes tumble{0%{transform:translate(var(--dx),220px) rotate(0) scale(.6);opacity:0}25%{opacity:1}70%{transform:translate(calc(var(--dx)*-.15),-30px) rotate(calc(var(--rot)*.9)) scale(1.05)}100%{transform:translate(0,0) rotate(var(--rot)) scale(1)}}
 @keyframes pop{50%{transform:rotate(var(--rot)) scale(1.25)}100%{transform:rotate(var(--rot)) scale(1)}}
 .die3 b{display:inline-block}
+
+/* themes: chosen per character (saved with the sheet) or per browser */
+:root[data-skin=parchment]{color-scheme:light;--bg:#ece0c4;--paper:#fbf5e6;--field:#fffaf0;--ink:#2b2118;--mute:#6e5c45;--line:#c4ab7f;--red:#8b2e1f;--gold:#a8772a;--hp:#4f7a3a;--onred:#fbf5e6}
+:root[data-skin=candlelit]{color-scheme:dark;--bg:#16110c;--paper:#221a12;--field:#2c2319;--ink:#efe3c8;--mute:#b9a684;--line:#5c4731;--red:#e48a6c;--gold:#d9a74a;--hp:#86b96d;--onred:#1a120c}
+:root[data-skin=grove]{color-scheme:dark;--bg:#0e1811;--paper:#16251a;--field:#1e3223;--ink:#e4eedb;--mute:#a7bd9c;--line:#3e5b43;--red:#8fd06e;--gold:#d6c15a;--hp:#86c96d;--onred:#0e1811}
+:root[data-skin=arcane]{color-scheme:dark;--bg:#0d1120;--paper:#151a30;--field:#1d243f;--ink:#e3e7fb;--mute:#a2aad0;--line:#3b446f;--red:#9fb4ff;--gold:#c9b8ff;--hp:#7fd3a8;--onred:#0d1120}
+:root[data-skin=infernal]{color-scheme:dark;--bg:#110909;--paper:#1c0f0f;--field:#271515;--ink:#f3dbd1;--mute:#c09a8d;--line:#5a2a22;--red:#ff6a3d;--gold:#e9a23b;--hp:#9ccf6a;--onred:#160b0b}
+:root[data-skin=frost]{color-scheme:light;--bg:#e3ecf2;--paper:#f6fafd;--field:#ffffff;--ink:#1b2935;--mute:#53697b;--line:#a8bed0;--red:#2b6a9a;--gold:#6b8eb0;--hp:#3f8a6a;--onred:#ffffff}
+:root[data-skin=contrast]{color-scheme:light;--bg:#ffffff;--paper:#ffffff;--field:#ffffff;--ink:#000000;--mute:#2d2d2d;--line:#000000;--red:#a00000;--gold:#6e4a00;--hp:#1d6b1d;--onred:#ffffff}
+.btn.pri,.seal,.cchip.on,.die3 b{color:var(--onred,#fbf5e6)}
+:root[data-skin=contrast] .box{box-shadow:none;border-width:2px}
+.skinsel{min-height:34px;border-radius:6px;border:1px solid #ffffff40;background:transparent;color:inherit;font-size:14px;padding:0 6px}.skinsel option{color:#000}
+.rbox{background:color-mix(in srgb,var(--paper) 86%,var(--gold));border-color:color-mix(in srgb,var(--line) 60%,var(--gold))}.rbox .lbl{color:color-mix(in srgb,var(--ink) 45%,var(--gold))}

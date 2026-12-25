@@ -4,18 +4,18 @@
 <title>The Party Ledger</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261225o">
+<link rel="stylesheet" href="style.css?v=20261225p">
 </head><body>
 
-<header class="bar0"><a href="#party" class="brand">⚜ The Party Ledger</a><nav><a href="#party">Party</a><a href="#create">Create</a><a href="#dm">DM screen</a><a href="#brew">Library</a></nav><span class="st" id="sync">Opening the ledger…</span><span class="st" id="who" style="margin-left:0"></span></header>
+<header class="bar0"><a href="#party" class="brand">⚜ The Party Ledger</a><nav><a href="#party">Party</a><a href="#create">Create</a><a href="#dm">DM screen</a><a href="#brew">Library</a></nav><select id="skinsel" class="skinsel" aria-label="Your theme" title="Your theme for pages and for sheets that don’t pick their own"><option value="">Theme: match my device</option><option value="parchment">Parchment</option><option value="candlelit">Candlelit</option><option value="grove">Elven Grove</option><option value="arcane">Arcane</option><option value="infernal">Infernal</option><option value="frost">Frostbound</option><option value="contrast">High contrast</option></select><span class="st" id="sync">Opening the ledger…</span><span class="st" id="who" style="margin-left:0"></span></header>
 
 <main class="wrap" id="view"><p class="note">Opening the ledger…</p></main>
 <div id="modal" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
-<script src="config.js?v=20261225o"></script>
-<script src="srd.js?v=20261225o"></script>
-<script src="seed.js?v=20261225o"></script>
-<script src="app.js?v=20261225o"></script>
+<script src="config.js?v=20261225p"></script>
+<script src="srd.js?v=20261225p"></script>
+<script src="seed.js?v=20261225p"></script>
+<script src="app.js?v=20261225p"></script>
 </body></html>

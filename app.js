@@ -463,7 +463,7 @@ function sheet(){if(C&&canChar(CID)&&syncRes(C))setTimeout(()=>touch(CID,'Resour
  return`${diceUi()}<div class="sh">${canChar(CID)?`<button class="seal sealb" id="picb" title="${c.pic?'Change':'Add'} portrait" style="width:72px;height:72px;font-size:28px">${sealIn(c)}<span class="cam">📷</span></button>`:`<div class="seal" style="width:72px;height:72px;font-size:28px">${sealIn(c)}</div>`}
  <div><h1 data-f="name"></h1><div class="sub" data-f="line"></div></div>
  <div class="acts"><a class="btn" href="#party" style="display:grid;place-items:center;text-decoration:none;color:inherit">← Party</a><button class="btn" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button><button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>${canChar(CID)?'<button class="btn" id="editb" title="Reopen this character in the step-by-step builder">Edit in builder</button>':''}${c.level<20?'<button class="btn gold" id="lvup">Level up</button>':''}<button class="btn" data-rest="short" data-info="rule:Short Rest">Short rest</button><button class="btn pri" data-rest="long" data-info="rule:Long Rest">Long rest</button></div></div>
- <div class="row" style="justify-content:space-between;margin:-6px 0 12px"><span class="note">${owner[CID]?`Owner: <b>${esc(owner[CID])}</b> · `:''}${meta[CID]?.at?`Last change by ${esc(meta[CID].by||'someone')} ${ago(meta[CID].at)}`:''}</span><span class="row" style="gap:10px"><label class="inspt${c.insp?' on':''}" title="Heroic Inspiration: reroll any die once, then it’s used up"><input type="checkbox" data-k="insp" ${c.insp?'checked':''}> Heroic Inspiration</label><button class="btn sm" id="logb" title="Every roll made on this sheet">Roll log${LOG.length?` (${LOG.length})`:''}</button>${rollModeHtml()}</span></div>
+ <div class="row" style="justify-content:space-between;margin:-6px 0 12px"><span class="note">${owner[CID]?`Owner: <b>${esc(owner[CID])}</b> · `:''}${meta[CID]?.at?`Last change by ${esc(meta[CID].by||'someone')} ${ago(meta[CID].at)}`:''}</span><span class="row" style="gap:10px">${canChar(CID)?`<label class="inspt" title="Saved with this character: everyone who opens this sheet, including the DM, sees it in this theme">🎨<select data-ctheme="1" aria-label="Sheet theme" style="border:0;background:transparent;font-size:14px;min-height:28px"><option value="">Sheet theme: viewer’s choice</option>${Object.entries(SKINS).map(([k,n])=>`<option value="${k}" ${c.theme===k?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<label class="inspt${c.insp?' on':''}" title="Heroic Inspiration: reroll any die once, then it’s used up"><input type="checkbox" data-k="insp" ${c.insp?'checked':''}> Heroic Inspiration</label><button class="btn sm" id="logb" title="Every roll made on this sheet">Roll log${LOG.length?` (${LOG.length})`:''}</button>${rollModeHtml()}</span></div>
  ${turnHtml(c)}
  ${lvlReady(c)&&canChar(CID)?`<div class="lvlbar"><b>Level up available!</b><span>${(+c.lvlReady||0)>(+c.level||1)?'Your DM awarded a milestone level.':`You have ${xpOf(c).toLocaleString()} XP, enough for level ${(+c.level||1)+1}.`}</span><button class="btn gold" id="lvup2">Level up now</button></div>`:''}
  ${canChar(CID)?'':`<p class="warnbox">This is ${esc(owner[CID]||'another player')}’s sheet. Only they and the DM can change it, so it’s read-only for you.</p>`}
@@ -529,12 +529,15 @@ function bOpen(kind,name,par){const x=bEntries(kind).find(e=>lc(e.name)===lc(nam
 /* ================= Render ================= */
 function upd(){if(!C)return;document.querySelectorAll('[data-f]').forEach(e=>{const v=String(F(e.dataset.f));if(e.textContent!==v)e.textContent=v});const io=$('#io');if(io&&document.activeElement!==io)io.value=JSON.stringify(C,null,1)}
 let pend=false;
+const SKINS={"parchment": "Parchment", "candlelit": "Candlelit", "grove": "Elven Grove", "arcane": "Arcane", "infernal": "Infernal", "frost": "Frostbound", "contrast": "High contrast"};
+const applySkin=()=>{const s=(C&&C.theme&&SKINS[C.theme])?C.theme:(ls.get('ledger-skin')||'');if(s)document.documentElement.dataset.skin=s;else delete document.documentElement.dataset.skin;const sel=$('#skinsel');if(sel)sel.value=ls.get('ledger-skin')||''};
 function render(){const h=location.hash.slice(1);pend=false;C=null;CID=null;const who=$('#who');if(who)who.innerHTML=mode==='sheets'?`${esc(ME.name)}${ME.role==='dm'&&lc(ME.name)!=='dm'?' (DM)':''} <button class="linkb" id="signout">Sign out</button>`:'';if(mode==='signin'){view.innerHTML=signin();return}document.querySelectorAll('.bar0 nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(h||'party')||(h.startsWith('c-')&&a.hash==='#party')));
  if(h.startsWith('c-')){if(chars[h.slice(2)]){CID=h.slice(2);C=chars[CID];if(C.acAuto)C.ac=acCalc(C);view.innerHTML=sheet();document.title=(C.name||'Character')+' · Party Ledger'}else if(mode==='loading'){view.innerHTML='<p class="note">Opening the sheet…</p>';return}else{view.innerHTML=party()}}
  else if(h==='create'){if(ro){view.innerHTML=party()}else{view.innerHTML=wizard();document.title='Create a character · Party Ledger'}}
  else if(h==='brew'){view.innerHTML=brew();document.title='Library · Party Ledger'}
  else if(h==='dm'){view.innerHTML=dmScreen();document.title='DM screen · Party Ledger'}
  else{view.innerHTML=party();document.title='The Party Ledger'}
+ applySkin();
  if(ro||(CID&&!canChar(CID)))view.querySelectorAll('.sh ~ * input:not(#freed),.sh ~ * select,.sh ~ * textarea,.add,.x,[data-rest],[data-hp],.pip,#lvup,#undo,#redo,[data-fapply],[data-frem],#faddb,#qaddb,#delc,#ld').forEach(e=>e.disabled=true);
  if(h==='brew'&&BE&&!canLib(BE.id))view.querySelectorAll('#bsave,#bdel').forEach(e=>e.disabled=true);
  if(CID)undoInit();upd();luRender()}
@@ -567,6 +570,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
  if(d.fc&&C){const[id,k2]=d.fc.split('.'),f=C.feats.find(x=>x.id===id);if(!f)return;if(k2==='ex1')f.ch.ex=t.value?[t.value]:[];else{f.ch[k2]=t.value;if(k2==='list')f.ch.sp=f.ch.sp.filter(n=>{const x=fSpell(n);return x&&x.cls.includes(t.value)})}ch();render();return}
  if(d.fset&&C){const[id,k2]=d.fset.split('.'),f=C.feats.find(x=>x.id===id),a=f.ch[k2],i=a.indexOf(d.v);if(t.checked&&i<0)a.push(d.v);if(!t.checked&&i>=0)a.splice(i,1);ch();render();return}
  if(d.fsp&&C){const f=C.feats.find(x=>x.id===d.fsp);if(f&&t.value&&!f.ch.sp.includes(t.value))f.ch.sp.push(t.value);ch();render();return}
+ if(d.ctheme&&C){C.theme=t.value;ch();render();toast(t.value?`This sheet now uses ${esc(SKINS[t.value])} for everyone who opens it.`:'This sheet now follows each viewer’s own theme.');return}
  if(d.animtoggle){ls.set('ledger-anim',t.checked?'on':'off');return}
  if(d.dmcadd&&isDM()){const c=chars[d.dmcadd];if(c&&t.value){const set=new Set(CONDN().filter(n=>condOn(c,n)).map(lc));set.add(lc(t.value));setCond(c,set,exhOf(c));if(INCAP.includes(lc(t.value))&&c.conc){c.conc=false;c.concSp=''}touch(d.dmcadd,`${t.value} added`);render()}return}
  if(d.lootgive!=null&&isDM()&&t.value){const it=DMS.loot.items[+d.lootgive],c=chars[t.value];if(it&&c){c.inv??=[];c.inv.push({c:true,n:it.n,q:+it.q||1,d:it.no||'',cat:'Loot'});touch(t.value,`Received ${it.n}`);DMS.loot.items.splice(+d.lootgive,1);saveDM();render();toast(`${esc(it.n)} given to ${esc(c.name)}.`)}return}
@@ -949,6 +953,7 @@ if(!API)goLocal();else if(!KEY){mode='signin';render()}else{render();syncNow()}
 (function loop(){const ms=(DMS.cbt||[]).length>0?4000:/^#(c-|dm)/.test(location.hash)?8000:15000;setTimeout(()=>{if(document.visibilityState==='visible')syncNow();loop()},ms)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.dataset.wcancel||(a.getAttribute('href')==='#create'&&W?.editId))W=null},true);
+document.addEventListener('change',e=>{if(e.target.id==='skinsel'){ls.set('ledger-skin',e.target.value);applySkin()}});
 window.__ledger={get W(){return W},get C(){return C},wPending:()=>wPending()};
 
 }
