@@ -70,7 +70,8 @@ function handle(req, who) {
     case 'sync': {
       const v = version();
       if (req.since && String(req.since) === v) return { v: v, same: true, me: who };
-      return { v: version(), me: who, chars: readChars(), lib: readLib(), dm: readDM(), players: playerNames(isDM) };
+      const dm = readDM(); if (!isDM) delete dm.notes; // the DM's private notes on players stay with the DM
+      return { v: version(), me: who, chars: readChars(), lib: readLib(), dm: dm, players: playerNames(isDM) };
     }
     case 'saveChar': {
       const id = String(req.id || '');

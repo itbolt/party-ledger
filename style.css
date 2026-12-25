@@ -311,3 +311,15 @@ textarea.grow.tall{min-height:88px}
 .exh{display:flex;gap:6px;align-items:center;font-size:14px}.exh b{min-width:18px;text-align:center;font-size:18px}.exh.on b{color:var(--red)}
 .condadd{min-height:34px;width:120px;border:1px dashed var(--line);border-radius:99px;background:var(--field);padding:2px 12px;font:inherit;font-size:14px}
 .condeff{margin:8px 0 0;font-size:14px;color:var(--red)}
+
+/* DM party overview */
+.dmgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.dmpc{padding:12px;display:grid;gap:2px;align-content:start}
+.dmpc .top{display:flex;gap:10px;align-items:center}.dmn{font:700 18px Cinzel,serif;color:inherit}
+.dmmini{grid-template-columns:repeat(auto-fit,minmax(56px,1fr));margin-top:8px}.dmmini small{font-size:11px}
+.cw{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip.sm{min-height:28px;padding:1px 6px 1px 10px;font-size:13px;gap:2px}.chip.sm .x{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;padding:0 3px;min-width:0;width:auto;min-height:0}
+.exhc.on{border-color:var(--red);color:var(--red);font-weight:700}
+.cw select{min-height:30px;font-size:13px;padding:0 4px}
+.dmnote{margin-top:8px;font-size:14px;min-height:36px}
+.dmmini{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px}.dmmini>div{padding:4px 2px}.dmmini b{font-size:18px}.dmmini small{font-size:10px;white-space:nowrap}
