@@ -21,7 +21,8 @@ const TABS = {
   Library: ['ID', 'Owner', 'Kind', 'Name', 'Source', 'Updated', 'Data (JSON)'],
   History: ['Time', 'Character ID', 'Character', 'By', 'Change', 'Data (JSON)'],
   DM: ['Key', 'Updated', 'Data (JSON)'],
-  Rolls: ['Time', 'By', 'Character', 'Roll']
+  Rolls: ['Time', 'By', 'Character', 'Roll'],
+  Art: ['ID', 'Updated', 'Image data (split across columns)']
 };
 const SYSTEM_TABS = Object.keys(TABS).concat(['Blank Character', 'Characters (old)']);
 const HISTORY_GAP_MS = 3 * 60 * 1000;
@@ -53,16 +54,17 @@ function doGet() { return out({ ok: true, app: 'Party Ledger API', layout: 'tabs
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ error: 'bad_request' }); }
-  const lock = LockService.getScriptLock();
+  // Reads (and the append-only roll log) don't need to queue behind writes; only changes take the lock.
+  const lock = LockService.getScriptLock(), quiet = ['sync', 'getArt', 'roll'].indexOf(req.action) >= 0;
   try {
-    lock.waitLock(25000);
+    if (!quiet) lock.waitLock(20000);
     if (!tab('Players')) setup();
     if (!tab('Characters') || tab('Characters').getRange(1, 3).getValue() !== 'Sheet ID') migrateIndex();
     const who = whoIs(req.key);
     if (!who) return out({ error: 'bad_key' });
     return out(handle(req, who));
   } catch (err) { return out({ error: String(err && err.message || err) }); }
-  finally { try { lock.releaseLock(); } catch (x) {} }
+  finally { if (!quiet) { try { lock.releaseLock(); } catch (x) {} } }
 }
 
 function handle(req, who) {
@@ -142,6 +144,32 @@ function handle(req, who) {
       if (!isDM && rows[r][H.indexOf('Owner')] !== who.name) return { error: 'not_yours' };
       sh.deleteRow(r + 1);
       return { ok: true, v: bump() };
+    }
+    case 'getArt': {
+      // Character art lives in its own tab, split across cells (a cell holds at most 50,000 characters).
+      const sh = tab('Art'); if (!sh) return { art: '' };
+      const v = sh.getDataRange().getValues(), id = String(req.id || '');
+      for (let i = 1; i < v.length; i++) if (String(v[i][0]) === id) return { art: v[i].slice(2).join('') };
+      return { art: '' };
+    }
+    case 'saveArt': {
+      const id = String(req.id || ''), ix = index(), r = ix.byId[id];
+      if (!r) return { error: 'not_found' };
+      if (!isDM && r.owner !== who.name) return { error: 'not_yours' };
+      const art = String(req.art || '');
+      if (art && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(art)) return { error: 'bad_image' };
+      if (art.length > 900000) return { error: 'too_big' };
+      let sh = tab('Art');
+      if (!sh) { sh = SpreadsheetApp.getActive().insertSheet('Art'); sh.getRange(1, 1, 1, 3).setValues([TABS.Art]).setFontWeight('bold'); sh.setFrozenRows(1); sh.hideSheet(); }
+      const v = sh.getDataRange().getValues(); let row = -1;
+      for (let i = 1; i < v.length; i++) if (String(v[i][0]) === id) row = i + 1;
+      if (!art) { if (row > 0) sh.deleteRow(row); return { ok: true }; }
+      const parts = []; for (let i = 0; i < art.length; i += 45000) parts.push(art.slice(i, i + 45000));
+      if (row < 0) { sh.appendRow([id]); row = sh.getLastRow(); }
+      sh.getRange(row, 1, 1, sh.getMaxColumns()).clearContent();
+      if (sh.getMaxColumns() < parts.length + 2) sh.insertColumnsAfter(sh.getMaxColumns(), parts.length + 2 - sh.getMaxColumns());
+      sh.getRange(row, 1, 1, parts.length + 2).setValues([[id, new Date()].concat(parts)]);
+      return { ok: true };
     }
     case 'roll': {
       // Shared roll log: anyone signed in can add a line; it doesn't change the data version.

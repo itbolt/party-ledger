@@ -373,3 +373,23 @@ textarea.grow.tall{min-height:88px}
 :root[data-skin=contrast] .box{box-shadow:none;border-width:2px}
 .skinsel{min-height:34px;border-radius:6px;border:1px solid #ffffff40;background:transparent;color:inherit;font-size:14px;padding:0 6px}.skinsel option{color:#000}
 .rbox{background:color-mix(in srgb,var(--paper) 86%,var(--gold));border-color:color-mix(in srgb,var(--line) 60%,var(--gold))}.rbox .lbl{color:color-mix(in srgb,var(--ink) 45%,var(--gold))}
+
+:root[data-skin=moonlit]{color-scheme:light;--bg:#d9d6ee;--paper:#f3f1fb;--field:#fbfaff;--ink:#24224a;--mute:#5d5a86;--line:#a9a4d6;--red:#4b45a0;--gold:#8a78c8;--hp:#4f8f7a;--onred:#ffffff}
+:root[data-skin=velvet]{color-scheme:dark;--bg:#1a0f1a;--paper:#261425;--field:#321b30;--ink:#f6dfe9;--mute:#c9a1b6;--line:#5e3155;--red:#f08cc0;--gold:#e7b36a;--hp:#9dcf86;--onred:#1a0f1a}
+:root[data-skin=verdigris]{color-scheme:dark;--bg:#0b1a1a;--paper:#112626;--field:#173232;--ink:#efe6cf;--mute:#b9b39a;--line:#2f5b55;--red:#e3b54b;--gold:#4fc1a7;--hp:#8fcf80;--onred:#0b1a1a}
+:root[data-skin=crimson]{color-scheme:light;--bg:#e9ddd8;--paper:#f8f0ec;--field:#fffaf7;--ink:#2a1517;--mute:#6e4a4c;--line:#c9a2a0;--red:#8e1f2a;--gold:#b37a3a;--hp:#4f7a3a;--onred:#fff7f2}
+:root[data-skin=twilight]{color-scheme:dark;--bg:#141127;--paper:#1d1938;--field:#262148;--ink:#ece9fb;--mute:#aaa5d1;--line:#463f7d;--red:#b9a8ff;--gold:#8fd0e8;--hp:#8fcf9a;--onred:#141127}
+:root[data-skin=ember]{color-scheme:dark;--bg:#140f17;--paper:#1e1622;--field:#29202e;--ink:#f2e6d6;--mute:#bfa992;--line:#4e3a52;--red:#ff8a3d;--gold:#e9c16a;--hp:#a6cf7a;--onred:#140f17}
+:root[data-skin=molten]{color-scheme:light;--bg:#f1cf96;--paper:#f8e3bd;--field:#fff3dc;--ink:#3a1212;--mute:#6b3a2a;--line:#c98d5a;--red:#8a1d1d;--gold:#d06a1a;--hp:#5a7a2a;--onred:#fff3dc}
+/* character art behind the sheet */
+.artbg{position:fixed;right:0;top:0;bottom:0;width:min(46vw,640px);background:right bottom/contain no-repeat;opacity:.18;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(to left,#000 55%,transparent);mask-image:linear-gradient(to left,#000 55%,transparent)}
+.artbg.bold{opacity:.42}
+.artbg~.sh,.artbg~*{position:relative;z-index:1}
+.artprev{display:grid;place-items:center;min-height:140px;border:1px dashed var(--line);border-radius:8px;padding:6px}.artprev img{max-height:260px;max-width:100%;border-radius:6px}
+/* death save icon sets */
+.dsicon{min-height:26px;font-size:13px;padding:0 2px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.pip.ico{border:0!important;background:none!important;width:auto;min-width:22px;height:24px;font-size:20px;line-height:1;opacity:.28;filter:grayscale(1);cursor:pointer;padding:0 1px}
+.pip.ico::before{content:var(--icf)}.pip.ico.g::before{content:var(--icp)}
+.pip.ico.on{opacity:1;filter:none}
+.artbold .sh~* .box,.artbold .sh~.box{background:color-mix(in srgb,var(--paper) 80%,transparent);backdrop-filter:blur(1.5px)}
+.artbold .artbg{opacity:.55;width:min(52vw,760px)}
