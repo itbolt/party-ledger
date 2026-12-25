@@ -290,3 +290,4 @@ textarea.grow.tall{min-height:88px}
 .slotx{display:flex;flex-direction:column}
 .row2>.hpx{align-self:start;height:auto}
 .dsx.down{border-color:var(--red);background:light-dark(#f7dcd4,#3d1712)}
+.rbox .rageb{justify-self:center;width:auto;margin-top:2px}
