@@ -20,7 +20,8 @@ const TABS = {
   Characters: ['ID', 'Owner', 'Sheet ID', 'Tab', 'Name', 'Updated', 'Updated by', 'Extra data (JSON)'],
   Library: ['ID', 'Owner', 'Kind', 'Name', 'Source', 'Updated', 'Data (JSON)'],
   History: ['Time', 'Character ID', 'Character', 'By', 'Change', 'Data (JSON)'],
-  DM: ['Key', 'Updated', 'Data (JSON)']
+  DM: ['Key', 'Updated', 'Data (JSON)'],
+  Rolls: ['Time', 'By', 'Character', 'Roll']
 };
 const SYSTEM_TABS = Object.keys(TABS).concat(['Blank Character', 'Characters (old)']);
 const HISTORY_GAP_MS = 3 * 60 * 1000;
@@ -69,9 +70,9 @@ function handle(req, who) {
   switch (req.action) {
     case 'sync': {
       const v = version();
-      if (req.since && String(req.since) === v) return { v: v, same: true, me: who };
-      const dm = readDM(); if (!isDM) delete dm.notes; // the DM's private notes on players stay with the DM
-      return { v: version(), me: who, chars: readChars(), lib: readLib(), dm: dm, players: playerNames(isDM) };
+      if (req.since && String(req.since) === v) return { v: v, same: true, me: who, rolls: recentRolls(req.rollsSince) };
+      const dm = readDM(); if (!isDM) { delete dm.notes; delete dm.jpriv; } // the DM's private notes on players stay with the DM
+      return { v: version(), me: who, chars: readChars(), lib: readLib(), dm: dm, players: playerNames(isDM), rolls: recentRolls(req.rollsSince) };
     }
     case 'saveChar': {
       const id = String(req.id || '');
@@ -142,6 +143,13 @@ function handle(req, who) {
       sh.deleteRow(r + 1);
       return { ok: true, v: bump() };
     }
+    case 'roll': {
+      // Shared roll log: anyone signed in can add a line; it doesn't change the data version.
+      const sh = rollsTab();
+      sh.appendRow([new Date(), safe(who.name), safe(String(req.char || '').slice(0, 80)), safe(String(req.text || '').slice(0, 600))]);
+      const extra = sh.getLastRow() - 301; if (extra > 0) sh.deleteRows(2, extra);
+      return { ok: true };
+    }
     case 'saveDM': {
       if (!isDM) return { error: 'dm_only' };
       const sh = tab('DM'), rows = values(sh), r = findRow(rows, 'state');
@@ -179,6 +187,16 @@ function handle(req, who) {
 
 /* ---------- general helpers ---------- */
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function rollsTab() {
+  let sh = tab('Rolls');
+  if (!sh) { sh = SpreadsheetApp.getActive().insertSheet('Rolls'); sh.getRange(1, 1, 1, 4).setValues([TABS.Rolls]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function recentRolls(since) {
+  const sh = tab('Rolls'); if (!sh || sh.getLastRow() < 2) return [];
+  const n = Math.min(40, sh.getLastRow() - 1), rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, 4).getValues(), s = +since || 0;
+  return rows.map(function (r) { return { t: new Date(r[0]).getTime(), by: String(r[1]), ch: String(r[2]), s: String(r[3]) }; }).filter(function (r) { return r.t > s; });
+}
 function tab(n) { return SpreadsheetApp.getActive().getSheetByName(n); }
 function values(sh) { return sh.getDataRange().getValues(); }
 function findRow(rows, id) { for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(id)) return i; return -1; }

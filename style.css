@@ -327,3 +327,21 @@ textarea.grow.tall{min-height:88px}
 .rref{border-bottom:1px dotted var(--line)}.rref summary{cursor:pointer;padding:8px 2px;font:700 17px Cinzel,serif;color:var(--red);list-style-position:inside}
 .rrefb{padding:0 4px 10px 18px;font-size:15px}.rrefb ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px}.rrefb p{margin:4px 0}
 .rgrp{font:700 15px Cinzel,serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px;border-bottom:1px solid var(--line);padding-bottom:4px}
+
+/* turn banner and game log */
+.turnbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.turnbar.mine{border-color:var(--gold);background:light-dark(#f6e7bf,#3d3015);box-shadow:0 0 0 3px light-dark(#efd78f88,#8a6d2a88)}
+.turnbar .yt{font:700 22px Cinzel,serif;color:var(--red)}
+.turnbar .order{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;margin-left:auto}
+.turnbar .order .cur{font-weight:700;color:var(--red);text-decoration:underline}.turnbar .order .me{font-style:italic}.turnbar .sep{opacity:.4}
+.glog{max-height:220px;overflow-y:auto}
+.logp .rlog{max-height:none}
+#glog2{max-height:40%;overflow-y:auto;flex:none}
+
+.hpx .ctl .amtrow{grid-column:1/-1;display:flex;gap:6px}.hpx .ctl .amtrow input{flex:1;min-width:0}.hpx .ctl .amtrow select{width:auto;min-height:38px;font-size:14px}
+
+.lvlbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px;padding:10px 14px;border:1px solid var(--gold);border-radius:10px;background:light-dark(#f6ecd2,#3a3018)}
+.lvlbar b{font:700 19px Cinzel,serif;color:var(--red)}.lvlbar .btn{margin-left:auto}
+.loot{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.loot li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.loot select{min-height:32px;font-size:14px}
+.jtext{white-space:pre-wrap;font-size:16px;margin:2px 0 8px}
