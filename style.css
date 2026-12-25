@@ -271,3 +271,14 @@ textarea.grow.tall{min-height:88px}
 @media(max-width:860px){.row2{grid-template-columns:minmax(0,1fr)}.row2>.hpx{grid-column:auto;order:-1}}
 .toprow{align-items:stretch}.vitals{grid-template-columns:repeat(3,minmax(0,1fr))}.vitals>.box{height:100%}
 .turnx{grid-column:span 2}
+
+/* tidy class row: boxes fill the space beside Hit points, equal heights */
+.row2{align-items:stretch}
+.cstrip{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;align-content:start}
+.cstrip>.rbox{flex:1 1 160px;margin:0;align-content:center}
+.cstrip>.nbox{flex:1.6 1 230px;align-content:start}
+.cstrip>.slotx{flex:1.2 1 190px;align-content:start}
+.rnum b{font-size:28px}.rnum small{font-size:12px}
+.rbox .pips .pip{width:20px;height:20px}
+.row2>.hpx{height:auto;align-self:stretch}
+#toast .btn.sm{margin-left:8px;vertical-align:middle;color:var(--ink)}
