@@ -153,7 +153,7 @@ function handle(req, who) {
       return { art: '' };
     }
     case 'saveArt': {
-      const id = String(req.id || ''), ix = index(), r = ix.byId[id];
+      const id = String(req.id || ''), ix = index(), r = ix.byId[id.replace(/:bg$/, '')];
       if (!r) return { error: 'not_found' };
       if (!isDM && r.owner !== who.name) return { error: 'not_yours' };
       const art = String(req.art || '');
