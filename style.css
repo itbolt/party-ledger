@@ -291,3 +291,15 @@ textarea.grow.tall{min-height:88px}
 .row2>.hpx{align-self:start;height:auto}
 .dsx.down{border-color:var(--red);background:light-dark(#f7dcd4,#3d1712)}
 .rbox .rageb{justify-self:center;width:auto;margin-top:2px}
+
+/* floating dice + roll log */
+.dicefab{position:fixed;left:18px;bottom:18px;z-index:40;width:58px;height:58px;border-radius:50%;border:2px solid var(--gold);background:var(--red);color:#fff;font-size:28px;cursor:pointer;box-shadow:0 4px 14px #0005}
+.dicefab.on{background:#5e0f09}
+.tray{position:fixed;left:18px;bottom:88px;z-index:40;width:290px;padding:12px;box-shadow:0 8px 28px #0006}
+.trd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.die{position:relative;min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--field);font:700 15px Cinzel,serif;color:inherit;cursor:pointer}
+.die i{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;border-radius:99px;font:700 11px system-ui;padding:2px 6px;font-style:normal}
+.trpool{min-height:24px;font-weight:700;text-align:center}
+.logp{position:fixed;right:18px;top:80px;bottom:18px;width:340px;z-index:40;padding:14px;display:flex;flex-direction:column;box-shadow:0 8px 28px #0006}
+.logp .rlog{overflow-y:auto;flex:1;margin-top:8px}
+.logp[hidden],.tray[hidden]{display:none!important}
