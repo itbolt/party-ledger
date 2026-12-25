@@ -282,3 +282,10 @@ textarea.grow.tall{min-height:88px}
 .rbox .pips .pip{width:20px;height:20px}
 .row2>.hpx{height:auto;align-self:stretch}
 #toast .btn.sm{margin-left:8px;vertical-align:middle;color:var(--ink)}
+
+.slotx .trow{font-size:var(--fs,14px);padding:calc(var(--fs,14px)*.18) 0}
+.slotx .pip{width:var(--pip,20px);height:var(--pip,20px)}
+.slotx .slotrows{display:grid;align-content:center;flex:1}
+.slotx.many .slotrows{max-height:150px;overflow-y:auto;padding-right:4px}
+.slotx{display:flex;flex-direction:column}
+.row2>.hpx{align-self:start;height:auto}
