@@ -247,3 +247,15 @@ table.ed{table-layout:fixed}
 .concx{cursor:pointer;gap:4px}.concx.on{border-color:#5a3d8a;background:light-dark(#ece4f7,#2a2140)}.concx.on .lbl{color:#5a3d8a;font-weight:700}
 .concx .concsp{min-height:30px;font-size:14px;padding:2px 6px;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--field)}
 .inspt{display:inline-flex;gap:6px;align-items:center;font-size:14px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;cursor:pointer;min-height:36px}.inspt.on{border-color:var(--gold);background:light-dark(#f6ecd2,#3a3018);font-weight:700}
+
+/* notes stacked */
+.stackf{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+textarea.grow.tall{min-height:88px}
+.ed th{white-space:normal;line-height:1.15}
+/* portraits */
+.seal{overflow:hidden;position:relative}.seal img{width:100%;height:100%;object-fit:cover;display:block}
+.sealb{border:0;padding:0;cursor:pointer}.sealb .cam{position:absolute;right:-2px;bottom:-2px;font-size:15px;background:var(--paper);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;box-shadow:0 1px 3px #0004;opacity:.85}
+#picm{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:50;padding:16px}
+.picbox{width:min(360px,100%);padding:18px}
+.picstage{display:grid;place-items:center}.picstage canvas{border-radius:50%;cursor:grab;touch-action:none;box-shadow:0 0 0 3px var(--gold);max-width:100%}
+.sealb{overflow:visible}.sealb img{border-radius:50%}

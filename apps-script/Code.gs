@@ -353,9 +353,11 @@ function tableRange(v, rg, h1, h2, stopAt) {
 function rowsOf(v, t) { if (!t) return []; const o = []; for (let i = t.a; i < t.b; i++) o.push(v[i]); return o; }
 
 function readTab(sh) {
-  const v = grid(sh).v, d = {};
+  const G0 = grid(sh), v = G0.v, d = {};
   const id = secRange(v, 'character identity'), ab = secRange(v, 'ability scores'), sk = secRange(v, 'skills'), cb = secRange(v, 'combat information');
-  const get = function (rg, label) { const c = labelCell(v, rg, label); return c ? v[c[0]][c[1]] : undefined; };
+  // A cell filled by a sheet formula (e.g. Max HP worked out from level and Con) can't know about feats like Tough,
+  // so the website's own saved value wins for those cells.
+  const get = function (rg, label) { const c = labelCell(v, rg, label); if (!c || (G0.f[c[0]] && G0.f[c[0]][c[1]])) return undefined; return v[c[0]][c[1]]; };
   const set = function (k, val, f) { if (val !== undefined && val !== '') d[k] = f ? f(val) : str(val); };
   set('player', get(id, 'Player')); set('name', get(id, 'Character Name')); set('portrait', get(id, 'Character Portrait'));
   set('cls', get(id, 'Class')); set('sub', get(id, 'Subclass')); set('species', get(id, 'Species')); set('bg', get(id, 'Background'));
