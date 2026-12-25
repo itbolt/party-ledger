@@ -326,3 +326,4 @@ textarea.grow.tall{min-height:88px}
 
 .rref{border-bottom:1px dotted var(--line)}.rref summary{cursor:pointer;padding:8px 2px;font:700 17px Cinzel,serif;color:var(--red);list-style-position:inside}
 .rrefb{padding:0 4px 10px 18px;font-size:15px}.rrefb ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px}.rrefb p{margin:4px 0}
+.rgrp{font:700 15px Cinzel,serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px;border-bottom:1px solid var(--line);padding-bottom:4px}
