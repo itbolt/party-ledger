@@ -323,3 +323,6 @@ textarea.grow.tall{min-height:88px}
 .cw select{min-height:30px;font-size:13px;padding:0 4px}
 .dmnote{margin-top:8px;font-size:14px;min-height:36px}
 .dmmini{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px}.dmmini>div{padding:4px 2px}.dmmini b{font-size:18px}.dmmini small{font-size:10px;white-space:nowrap}
+
+.rref{border-bottom:1px dotted var(--line)}.rref summary{cursor:pointer;padding:8px 2px;font:700 17px Cinzel,serif;color:var(--red);list-style-position:inside}
+.rrefb{padding:0 4px 10px 18px;font-size:15px}.rrefb ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px}.rrefb p{margin:4px 0}
