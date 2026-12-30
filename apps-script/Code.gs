@@ -22,7 +22,8 @@ const TABS = {
   History: ['Time', 'Character ID', 'Character', 'By', 'Change', 'Data (JSON)'],
   DM: ['Key', 'Updated', 'Data (JSON)'],
   Rolls: ['Time', 'By', 'Character', 'Roll'],
-  Art: ['ID', 'Updated', 'Image data (split across columns)']
+  Art: ['ID', 'Updated', 'Image data (split across columns)'],
+  Maps: ['ID', 'Updated', 'Map data (JSON, split across columns)']
 };
 const SYSTEM_TABS = Object.keys(TABS).concat(['Blank Character', 'Characters (old)']);
 const HISTORY_GAP_MS = 3 * 60 * 1000;
@@ -55,7 +56,7 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ error: 'bad_request' }); }
   // Reads (and the append-only roll log) don't need to queue behind writes; only changes take the lock.
-  const lock = LockService.getScriptLock(), quiet = ['sync', 'getArt', 'roll'].indexOf(req.action) >= 0;
+  const lock = LockService.getScriptLock(), quiet = ['sync', 'getArt', 'roll', 'mapGet'].indexOf(req.action) >= 0;
   try {
     if (!quiet) lock.waitLock(20000);
     if (!tab('Players')) setup();
@@ -153,12 +154,16 @@ function handle(req, who) {
       return { art: '' };
     }
     case 'saveArt': {
-      const id = String(req.id || ''), ix = index(), r = ix.byId[id.replace(/:bg$/, '')];
-      if (!r) return { error: 'not_found' };
-      if (!isDM && r.owner !== who.name) return { error: 'not_yours' };
+      const id = String(req.id || ''), isMap = /^map:/.test(id);
+      if (isMap) { if (!isDM) return { error: 'dm_only' }; }
+      else {
+        const r = index().byId[id.replace(/:(bg|tok)$/, '')];
+        if (!r) return { error: 'not_found' };
+        if (!isDM && r.owner !== who.name) return { error: 'not_yours' };
+      }
       const art = String(req.art || '');
       if (art && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(art)) return { error: 'bad_image' };
-      if (art.length > 900000) return { error: 'too_big' };
+      if (art.length > (isMap ? 3000000 : 900000)) return { error: 'too_big' };
       let sh = tab('Art');
       if (!sh) { sh = SpreadsheetApp.getActive().insertSheet('Art'); sh.getRange(1, 1, 1, 3).setValues([TABS.Art]).setFontWeight('bold'); sh.setFrozenRows(1); sh.hideSheet(); }
       const v = sh.getDataRange().getValues(); let row = -1;
@@ -177,6 +182,57 @@ function handle(req, who) {
       sh.appendRow([new Date(), safe(who.name), safe(String(req.char || '').slice(0, 80)), safe(String(req.text || '').slice(0, 600))]);
       const extra = sh.getLastRow() - 301; if (extra > 0) sh.deleteRows(2, extra);
       return { ok: true };
+    }
+    case 'mapGet': {
+      // Battle maps. Players get the live map without hidden pieces; the DM can open any map.
+      const P = PropertiesService.getScriptProperties(), v = P.getProperty('mapv') || '0', live = P.getProperty('maplive') || '';
+      const want = isDM && req.id ? String(req.id) : live;
+      if (req.since && String(req.since) === v && String(req.had || '') === want) return { same: true, v: v };
+      const all = readMaps(), m = all[want] || null;
+      const res = { v: v, live: live, map: m && !isDM ? stripHidden(m) : m };
+      if (isDM) res.maps = Object.keys(all).map(function (k) { return { id: k, name: all[k].name || 'Map' }; });
+      return res;
+    }
+    case 'mapSave': {
+      if (!isDM) return { error: 'dm_only' };
+      const m = req.map; if (!m || !m.id) return { error: 'bad_request' };
+      const all = readMaps(), old = all[m.id];
+      if (old) (m.toks || []).forEach(function (t) {
+        const o = (old.toks || []).filter(function (x) { return x.id === t.id; })[0];
+        if (o && (o.mt || 0) > (t.mt || 0)) { t.x = o.x; t.y = o.y; t.mt = o.mt; t.used = o.used; t.turn = o.turn; }
+      });
+      writeMap(m);
+      const P = PropertiesService.getScriptProperties();
+      if (req.live) P.setProperty('maplive', m.id);
+      return { ok: true, v: mapBump(), map: m };
+    }
+    case 'mapDelete': {
+      if (!isDM) return { error: 'dm_only' };
+      const sh = mapsTab(), rows = values(sh), r = findRow(rows, String(req.id || ''));
+      if (r > 0) sh.deleteRow(r + 1);
+      const P = PropertiesService.getScriptProperties();
+      if (P.getProperty('maplive') === String(req.id)) P.deleteProperty('maplive');
+      return { ok: true, v: mapBump() };
+    }
+    case 'mapLive': {
+      if (!isDM) return { error: 'dm_only' };
+      const P = PropertiesService.getScriptProperties();
+      if (req.id) P.setProperty('maplive', String(req.id)); else P.deleteProperty('maplive');
+      return { ok: true, v: mapBump() };
+    }
+    case 'mapMove': {
+      const all = readMaps(), m = all[String(req.id || '')];
+      if (!m) return { error: 'not_found' };
+      const t = (m.toks || []).filter(function (x) { return x.id === req.tok; })[0];
+      if (!t) return { error: 'not_found' };
+      if (!isDM) {
+        const r = t.cid ? index().byId[t.cid] : null;
+        if (!r || r.owner !== who.name) return { error: 'not_yours' };
+      }
+      t.x = Math.max(0, Math.round(+req.x || 0)); t.y = Math.max(0, Math.round(+req.y || 0));
+      t.mt = Date.now(); t.used = Math.max(0, +req.used || 0); t.turn = String(req.turn || '');
+      writeMap(m);
+      return { ok: true, v: mapBump(), mt: t.mt };
     }
     case 'saveDM': {
       if (!isDM) return { error: 'dm_only' };
@@ -225,6 +281,28 @@ function recentRolls(since) {
   const n = Math.min(40, sh.getLastRow() - 1), rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, 4).getValues(), s = +since || 0;
   return rows.map(function (r) { return { t: new Date(r[0]).getTime(), by: String(r[1]), ch: String(r[2]), s: String(r[3]) }; }).filter(function (r) { return r.t > s; });
 }
+function mapsTab() {
+  let sh = tab('Maps');
+  if (!sh) { sh = SpreadsheetApp.getActive().insertSheet('Maps'); sh.getRange(1, 1, 1, 3).setValues([TABS.Maps]).setFontWeight('bold'); sh.setFrozenRows(1); sh.hideSheet(); }
+  return sh;
+}
+function readMaps() {
+  const sh = tab('Maps'), out = {}; if (!sh) return out;
+  const v = sh.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (v[i][0]) { try { out[String(v[i][0])] = JSON.parse(v[i].slice(2).join('')); } catch (e) {} }
+  return out;
+}
+function writeMap(m) {
+  const sh = mapsTab(), j = JSON.stringify(m), parts = [];
+  for (let i = 0; i < j.length; i += 45000) parts.push(j.slice(i, i + 45000));
+  const rows = values(sh); let r = findRow(rows, m.id);
+  if (r < 0) { sh.appendRow([m.id]); r = sh.getLastRow() - 1; }
+  sh.getRange(r + 1, 1, 1, sh.getMaxColumns()).clearContent();
+  if (sh.getMaxColumns() < parts.length + 2) sh.insertColumnsAfter(sh.getMaxColumns(), parts.length + 2 - sh.getMaxColumns());
+  sh.getRange(r + 1, 1, 1, parts.length + 2).setValues([[m.id, new Date()].concat(parts)]);
+}
+function stripHidden(m) { const c = JSON.parse(JSON.stringify(m)); c.toks = (c.toks || []).filter(function (t) { return !t.hid; }); return c; }
+function mapBump() { const v = String(Date.now()); PropertiesService.getScriptProperties().setProperty('mapv', v); return v; }
 function tab(n) { return SpreadsheetApp.getActive().getSheetByName(n); }
 function values(sh) { return sh.getDataRange().getValues(); }
 function findRow(rows, id) { for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(id)) return i; return -1; }

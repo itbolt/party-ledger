@@ -569,6 +569,7 @@ function render(){const h=location.hash.slice(1);pend=false;C=null;CID=null;cons
  else if(h==='create'){if(ro){view.innerHTML=party()}else{view.innerHTML=wizard();document.title='Create a character · Party Ledger'}}
  else if(h==='brew'){view.innerHTML=brew();document.title='Library · Party Ledger'}
  else if(h==='dm'){view.innerHTML=dmScreen();document.title='DM screen · Party Ledger'}
+ else if(h==='map'){if(typeof mapPage!=='function'){view.innerHTML='<p class="note">Opening the map…</p>'}else if(!mapRefresh()){view.innerHTML=mapPage();mapMount()}document.title=(MAP.map?.name||'Battle map')+' · Party Ledger'}
  else{view.innerHTML=party();document.title='The Party Ledger'}
  applySkin();
  if(ro||(CID&&!canChar(CID)))view.querySelectorAll('.sh ~ * input:not(#freed),.sh ~ * select,.sh ~ * textarea,.add,.x,[data-rest],[data-hp],.pip,#lvup,#undo,#redo,[data-fapply],[data-frem],#faddb,#qaddb,#delc,#ld').forEach(e=>e.disabled=true);
@@ -981,14 +982,253 @@ addEventListener('input',e=>{if(e.target.classList?.contains('grow'))growFit(e.t
 new MutationObserver(()=>document.querySelectorAll('textarea.grow').forEach(growFit)).observe(document.body,{childList:true,subtree:true});
 const ib='<span class="ib" data-infobtn="1" role="button" tabindex="0" aria-label="More information">ⓘ</span>';
 /* ================= Load ================= */
+/* ================= Battle map: grid, pieces, moving, sharing ================= */
+let MNPC='',MAP={v:null,live:'',cur:'',map:null,maps:[],loaded:false},MPEND=0,MSEL=null,MV={z:1,px:0,py:0,fitFor:''},MDR=null,MPREV={},MSAVET=null,MSIDE=null;
+const MSZ=[[.5,'Tiny'],[1,'Small / Medium'],[2,'Large'],[3,'Huge'],[4,'Gargantuan']];
+const MBG={parchment:'Parchment',stone:'Stone floor',grass:'Grassland',wood:'Wooden floor',night:'Night',sand:'Desert sand'};
+const MCOND={blinded:'🙈',charmed:'💞',deafened:'🔇',frightened:'😱',grappled:'🤼',incapacitated:'💫',invisible:'👻',paralyzed:'⚡',petrified:'🗿',poisoned:'🤢',prone:'🛌',restrained:'⛓️',stunned:'💫',unconscious:'💤'};
+const MGLYPH=['⚔️','🛡️','🏹','🗡️','🪓','🔨','🔮','🪄','📜','🎻','🙏','🌿','🔥','❄️','⚡','🌙','☀️','⭐','💀','☠️','🐉','🐺','🐻','🦅','🐍','🕷️','🦇','🐀','🐗','🦂','🐙','🦈','👹','👺','🧟','🧛','👻','👁️','🍄','🌳','🪨','👑','💎','🕯️','🗝️','⚓','🎯','❓'];
+const MSHAPE={circle:'Circle',hex:'Hexagon',square:'Square',diamond:'Diamond',shield:'Shield',octagon:'Octagon'};
+const MFRAME={plain:'Plain ring',gold:'Gold',silver:'Silver',bone:'Bone',arcane:'Arcane (swirling)',runes:'Runes (turning)',blood:'Blood',verdant:'Verdant',shadow:'Shadow',ember:'Ember'};
+const MAURA={'':'None',pulse:'Pulsing glow',steady:'Steady glow',flame:'Flickering flame',frost:'Frost mist'};
+const MFX={'':'Still',float:'Floating',breathe:'Breathing',shimmer:'Shimmer',embers:'Rising embers',sparkle:'Sparkles'};
+const MNAME={always:'Always',hover:'On hover',off:'Never'};
+const MCOLORS=['#c9a227','#e8e2d0','#8a1c12','#d9534f','#e67e22','#f1c40f','#2e8b57','#7fb24a','#1abc9c','#3b82f6','#1e3a8a','#8e44ad','#c06cd8','#ec4899','#5d4037','#2b2b2b'];
+const MPRESET={Heroic:{fr:'gold',rc:'#c9a227',au:'pulse',ac:'#f1c40f',fx:''},Arcane:{fr:'arcane',rc:'#8e44ad',au:'pulse',ac:'#7c5cff',fx:'sparkle'},Infernal:{fr:'ember',rc:'#d9534f',au:'flame',ac:'#ff5a1f',fx:'embers'},Verdant:{fr:'verdant',rc:'#2e8b57',au:'steady',ac:'#7fb24a',fx:'breathe'},Frost:{fr:'silver',rc:'#9fd3ff',au:'frost',ac:'#9fd3ff',fx:'shimmer'},Shadow:{fr:'shadow',rc:'#3b2a55',au:'pulse',ac:'#6a3fb5',fx:'float'},Bloodied:{fr:'blood',rc:'#8a1c12',au:'flame',ac:'#b3121b',fx:''},Runic:{fr:'runes',rc:'#1abc9c',au:'steady',ac:'#1abc9c',fx:''}};
+
+/* ---------- data ---------- */
+const mLocal=()=>{try{return JSON.parse(ls.get('ledger-maps')||'null')||{live:'',maps:{}}}catch(e){return{live:'',maps:{}}}};
+const mLocalSave=o=>ls.set('ledger-maps',JSON.stringify(o));
+const mCols=m=>m.iw?Math.max(1,Math.floor((m.iw-(m.ox||0))/m.cell+.02)):m.cols;
+const mRows=m=>m.ih?Math.max(1,Math.floor((m.ih-(m.oy||0))/m.cell+.02)):m.rows;
+const mW=m=>m.iw||m.cols*m.cell,mH=m=>m.ih||m.rows*m.cell;
+const mNew=n=>({id:uid('m'),name:n||'New map',img:0,iw:0,ih:0,cell:70,ox:0,oy:0,cols:24,rows:18,bg:'parchment',grid:1,gc:'#000000',ga:.28,lock:0,toks:[]});
+async function mapFetch(force){
+ if(mode==='local'){const o=mLocal();MAP.live=o.live;MAP.maps=Object.values(o.maps).map(m=>({id:m.id,name:m.name}));const id=MAP.cur||o.live||MAP.maps[0]?.id||'';MAP.cur=id;if(!MPEND&&!MDR)MAP.map=o.maps[id]||null;MAP.loaded=true;return true}
+ if(mode!=='sheets')return false;
+ try{const want=isDM()?MAP.cur:'';const r=await api('mapGet',{since:force?'':MAP.v,id:want,had:MAP.map?.id||''});if(r.error||r.same)return false;if(MPEND||MDR)return false;
+  MAP.v=r.v;MAP.live=r.live||'';if(r.maps)MAP.maps=r.maps;MAP.map=r.map||null;if(isDM()&&!MAP.cur&&MAP.map)MAP.cur=MAP.map.id;MAP.loaded=true;return true}catch(e){return false}}
+function mapPersist(now){const m=MAP.map;if(!m||!isDM())return;if(mode==='local'){const o=mLocal();o.maps[m.id]=m;mLocalSave(o);return}clearTimeout(MSAVET);MPEND++;MSAVET=setTimeout(async()=>{try{const r=await api('mapSave',{map:m});if(r.v)MAP.v=r.v;if(r.error)toast('Couldn’t save the map: '+esc(r.error))}catch(e){toast('Couldn’t save the map')}finally{MPEND=Math.max(0,MPEND-1)}},now?0:450)}
+async function mapMoveSave(t){const m=MAP.map;if(mode==='local'){const o=mLocal();o.maps[m.id]=m;mLocalSave(o);return}MPEND++;try{const r=await api('mapMove',{id:m.id,tok:t.id,x:t.x,y:t.y,used:t.used||0,turn:t.turn||''});if(r.v)MAP.v=r.v;if(r.error)toast('That move didn’t save: '+esc(r.error==='not_yours'?'that piece isn’t yours':r.error))}catch(e){toast('That move didn’t save. Check your connection.')}finally{MPEND--}}
+async function mapLive(id){if(mode==='local'){const o=mLocal();o.live=id;mLocalSave(o);MAP.live=id;mapSide();mapTop();return}const r=await api('mapLive',{id});if(r.v)MAP.v=r.v;MAP.live=id;mapSide();mapTop()}
+
+/* ---------- who / what ---------- */
+const mTurnKey=()=>`${DMS.round||1}.${DMS.turn||0}`;
+const mInCombat=()=>(DMS.cbt||[]).length>0;
+function mCbtFor(t){return t.k==='pc'?(DMS.cbt||[]).find(x=>x.k==='pc'&&x.cid===t.cid):(DMS.cbt||[]).find(x=>x.k==='npc'&&x.n===t.n)}
+function mIsTurn(t){const cur=(DMS.cbt||[])[DMS.turn||0];if(!cur)return false;return t.k==='pc'?cur.k==='pc'&&cur.cid===t.cid:cur.k==='npc'&&cur.n===t.n}
+const mName=t=>t.k==='pc'?(chars[t.cid]?.name||'?'):(t.n||'?');
+function mSpeed(t){if(t.k==='pc'){const c=chars[t.cid];if(!c)return 30;const s=parseInt(String(speedHtml(c)).replace(/<[^>]*>/g,''));return isNaN(s)?30:s}const x=mCbtFor(t),m=[...SR().monsters,...(DMS.mon||[])].find(q=>q.n===(x?.base||t.base||t.n));return +t.spd||+m?.spd||30}
+function mUsed(t){return mInCombat()&&t.turn===mTurnKey()?(+t.used||0):0}
+function mCanMove(t){if(ro)return false;if(isDM())return true;if(t.k!=='pc'||!t.cid||!canChar(t.cid)||!owner[t.cid]&&mode==='sheets')return false;if(MAP.map?.lock&&mInCombat()&&!mIsTurn(t))return false;return true}
+function mStyle(t){const base={src:'',g:'',sh:'circle',fr:'gold',rc:'#c9a227',bg:'#3a2d1c',au:'',ac:'#f1c40f',fx:'',np:'always'};if(t.k==='pc'){const c=chars[t.cid]||{};return{...base,src:c.pic?'portrait':'initial',...(c.tok||{})}}return{...base,fr:'plain',rc:'#8a1c12',bg:'#2b1a1a',src:'glyph',g:'💀',...(t.st||{})}}
+function mHp(t){if(t.k==='pc'){const c=chars[t.cid];return c?{hp:+c.hp||0,max:+c.max||0}:null}const x=mCbtFor(t);return x?{hp:+x.hp||0,max:+x.max||0}:null}
+function mConds(t){const out=[];if(t.k==='pc'){const c=chars[t.cid];if(!c)return out;condToks(c).forEach(n=>{const k=lc(n).replace(/\s*\d+$/,'');if(MCOND[k])out.push([MCOND[k],n]);else if(/exhaust/.test(k))out.push(['😩',n])});if(c.conc)out.push(['🔮','Concentrating'+(c.concSp?': '+c.concSp:'')]);if(c.raging)out.push(['😡','Raging'])}else{const x=mCbtFor(t);String(x?.cond||'').split(/\s*[,;]\s*/).filter(Boolean).forEach(n=>{const k=lc(n);out.push([MCOND[k]||'•',n])})}return out}
+const mTokImgId=t=>t.cid+':tok';
+function mFace(t,st){const nm=mName(t);if(st.src==='upload'){if(t.k==='pc'){const a=mImg(mTokImgId(t));if(a)return`<img src="${a}" alt="">`}else if(st.img)return`<img src="${st.img}" alt="">`}
+ if(st.src==='portrait'&&t.k==='pc'&&chars[t.cid]?.pic)return`<img src="${chars[t.cid].pic}" alt="">`;
+ if(st.src==='glyph'&&st.g)return`<span class="tk-g">${esc(st.g)}</span>`;
+ const init=nm.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();return`<span class="tk-i">${esc(t.lab||init)}</span>`}
+const MIMG={};
+function mImg(id){if(id in MIMG)return MIMG[id];MIMG[id]='';if(mode==='local'){MIMG[id]=ls.get('ledger-art-'+id)||'';return MIMG[id]}if(mode==='sheets')api('getArt',{id}).then(r=>{if(r&&r.art){MIMG[id]=r.art;mapDraw()}}).catch(()=>{});return''}
+
+/* ---------- page ---------- */
+function mapPage(){return`<div class="mpage"><div class="mtop" id="mtop"></div><div class="mlay"><div class="mview" id="mview" tabindex="0" aria-label="Battle map. Drag a piece to move it, drag empty space to pan, scroll to zoom."><div class="mstage" id="mstage"><div class="mbgimg" id="mbg"></div><svg class="mgrid" id="mgrid"></svg><div id="mreach"></div><svg class="mpath" id="mpath"></svg><div id="mtoks"></div></div><div class="mempty" id="mempty" hidden></div><div class="mzoom"><button class="btn sm" data-mz="out" aria-label="Zoom out">−</button><button class="btn sm" data-mz="fit">Fit</button><button class="btn sm" data-mz="in" aria-label="Zoom in">+</button></div><div class="mmeas" id="mmeas" hidden></div></div><aside class="mside box" id="mside"></aside></div></div>`}
+function mapMount(){mapTop();mapSide();mapDraw();if(!MAP.loaded||mode==='local')mapFetch(true).then(ch=>{if(ch||mode==='local'){mapTop();mapSide();mapDraw()}});mBind()}
+function mapRefresh(){if(!$('#mview'))return false;mapTop();if(!busy()&&!MDR)mapSide();mapDraw();return true}
+function mapTop(){const el=$('#mtop');if(!el)return;const m=MAP.map,cur=(DMS.cbt||[])[DMS.turn||0],nm=cur?(cur.k==='pc'?chars[cur.cid]?.name:cur.n):'';
+ el.innerHTML=`<div><div class="lbl">${isDM()?'DM · battle map':'Battle map'}</div><h1 class="cz" style="margin:0">${esc(m?.name||'Battle map')}${m&&isDM()?(MAP.live===m.id?' <span class="mlive">Players see this</span>':' <span class="mlive off">Only you see this</span>'):''}</h1></div>
+ <div class="row" style="margin-left:auto;gap:8px">${mInCombat()?`<span class="mturn">Round ${DMS.round||1} · <b>${esc(nm||'?')}</b>’s turn</span>${isDM()?'<button class="btn sm" data-mp="next">Next turn →</button>':''}`:''}<a class="btn sm" href="#${isDM()?'dm':'party'}">${isDM()?'DM screen':'← Party'}</a></div>`}
+
+function mapDraw(){const st=$('#mstage');if(!st)return;const m=MAP.map,emp=$('#mempty');
+ if(!m){st.hidden=true;emp.hidden=false;emp.innerHTML=isDM()?`<div><h2 class="cz">No map yet</h2><p class="note">Make a map in the panel on the right, then upload a battle map picture or use a plain grid.</p></div>`:`<div><h2 class="cz">The DM hasn’t shared a map yet</h2><p class="note">When they do, it shows up here by itself.</p></div>`;return}
+ st.hidden=false;emp.hidden=true;const W=mW(m),H=mH(m);st.style.width=W+'px';st.style.height=H+'px';
+ const bg=$('#mbg');bg.className='mbgimg'+(m.img?'':' mbg-'+(m.bg||'parchment'));const src=m.img?mImg('map:'+m.id+':'+m.img):'';bg.style.backgroundImage=src?`url("${src}")`:'';
+ const g=$('#mgrid');g.setAttribute('viewBox',`0 0 ${W} ${H}`);g.setAttribute('width',W);g.setAttribute('height',H);
+ g.innerHTML=m.grid?`<defs><pattern id="mgp" x="${m.ox||0}" y="${m.oy||0}" width="${m.cell}" height="${m.cell}" patternUnits="userSpaceOnUse"><path d="M ${m.cell} 0 L 0 0 0 ${m.cell}" fill="none" stroke="${esc(m.gc||'#000')}" stroke-opacity="${m.ga??.28}" stroke-width="${Math.max(1,m.cell/50)}"/></pattern></defs><rect x="${m.ox||0}" y="${m.oy||0}" width="${mCols(m)*m.cell}" height="${mRows(m)*m.cell}" fill="url(#mgp)"/>`:'';
+ if(MV.fitFor!==m.id+':'+W+'x'+H){MV.fitFor=m.id+':'+W+'x'+H;mFit()}else mApplyView();
+ mToks();mReach()}
+function mToks(){const box=$('#mtoks'),m=MAP.map;if(!box||!m)return;const seen=new Set(),tk=mTurnKey();
+ m.toks.forEach(t=>{if(t.k==='pc'&&!chars[t.cid])return;seen.add(t.id);const st=mStyle(t),sz=+t.sz||1,px=m.cell*sz,hp=mHp(t),dm=isDM();
+  let el=box.querySelector(`[data-tk="${t.id}"]`);if(!el){el=document.createElement('div');el.dataset.tk=t.id;box.appendChild(el)}
+  const down=hp&&hp.max>0&&hp.hp<=0,bl=hp&&hp.max>0&&hp.hp>0&&hp.hp<=hp.max/2,turn=mInCombat()&&mIsTurn(t),showBar=hp&&hp.max>0&&(t.k==='pc'||dm),cn=mConds(t);
+  const cls=`tk sh-${st.sh} fr-${st.fr}${st.au?' au-'+st.au:''}${st.fx?' fx-'+st.fx:''} np-${st.np}${turn?' turn':''}${MSEL===t.id?' sel':''}${down?' down':''}${bl&&t.k==='npc'&&!dm?' bloody':''}${t.hid?' hid':''}${mCanMove(t)?' can':''}${MDR&&MDR.id===t.id?' drag':''}`;
+  const sig=JSON.stringify([st,cls,sz,mName(t),showBar?Math.round(100*hp.hp/hp.max):-1,cn.map(c=>c[0]),down,t.lab,st.src==='upload'&&t.k==='pc'?mImg(mTokImgId(t)).length:0]);
+  if(el.dataset.sig!==sig){el.dataset.sig=sig;el.className=cls;el.style.setProperty('--rc',st.rc);el.style.setProperty('--bg',st.bg);el.style.setProperty('--ac',st.ac||st.rc);
+   el.innerHTML=`<div class="tk-in">${st.au?'<div class="tk-au"></div>':''}${turn?'<div class="tk-spin"></div><div class="tk-arrow">▼</div>':''}<div class="tk-rim"></div><div class="tk-face">${mFace(t,st)}</div>${st.fx==='embers'||st.fx==='sparkle'?'<i class="p1"></i><i class="p2"></i><i class="p3"></i>':''}${down?'<div class="tk-down">💀</div>':''}</div>
+   ${cn.length?`<div class="tk-badges">${cn.slice(0,4).map(c=>`<span title="${esc(c[1])}">${c[0]}</span>`).join('')}${cn.length>4?`<span>+${cn.length-4}</span>`:''}</div>`:''}${bl&&t.k==='npc'&&!dm?'<div class="tk-badges r"><span title="Bloodied">🩸</span></div>':''}
+   ${showBar?`<div class="tk-bar"><i style="width:${Math.max(0,Math.min(100,100*hp.hp/hp.max))}%;background:${hp.hp/hp.max>.5?'#4caf50':hp.hp/hp.max>.25?'#e6a23c':'#d9534f'}"></i></div>`:''}
+   <div class="tk-name">${esc(mName(t))}</div>`;el.title=mName(t)+(hp&&(t.k==='pc'||dm)?` · ${hp.hp}/${hp.max} HP`:'')+(cn.length?' · '+cn.map(c=>c[1]).join(', '):'')}
+  if(!(MDR&&MDR.id===t.id&&MDR.moved)){const off=sz<1?m.cell*(1-sz)/2:0;el.style.left=((m.ox||0)+t.x*m.cell+off)+'px';el.style.top=((m.oy||0)+t.y*m.cell+off)+'px'}
+  el.style.width=el.style.height=px+'px';
+  if(hp){const p=MPREV[t.id];if(p!=null&&hp.hp<p){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');if(t.k==='pc'||dm){const f=document.createElement('div');f.className='tk-dmg';f.textContent='−'+(p-hp.hp);el.appendChild(f);setTimeout(()=>f.remove(),1400)}setTimeout(()=>el.classList.remove('hit'),700)}else if(p!=null&&hp.hp>p&&(t.k==='pc'||dm)){const f=document.createElement('div');f.className='tk-dmg heal';f.textContent='+'+(hp.hp-p);el.appendChild(f);setTimeout(()=>f.remove(),1400)}MPREV[t.id]=hp.hp}});
+ box.querySelectorAll('[data-tk]').forEach(el=>{if(!seen.has(el.dataset.tk))el.remove()})}
+
+/* reach: squares still in range this turn */
+function mReach(){const box=$('#mreach'),m=MAP.map;if(!box)return;box.innerHTML='';const t=m&&m.toks.find(x=>x.id===(MDR?.id||MSEL));if(!t||!mCanMove(t))return;
+ const left=Math.max(0,mSpeed(t)-mUsed(t)),r=Math.floor(left/5),sz=+t.sz||1,o=MDR?MDR.start:{x:t.x,y:t.y};
+ const x0=Math.max(0,o.x-r),y0=Math.max(0,o.y-r),x1=Math.min(mCols(m)-Math.ceil(sz),o.x+r),y1=Math.min(mRows(m)-Math.ceil(sz),o.y+r);
+ box.innerHTML=`<div class="mreach" style="left:${(m.ox||0)+x0*m.cell}px;top:${(m.oy||0)+y0*m.cell}px;width:${(x1-x0+Math.max(1,sz))*m.cell}px;height:${(y1-y0+Math.max(1,sz))*m.cell}px"></div>`}
+function mPathCells(a,b){const out=[];let x=a.x,y=a.y;while(x!==b.x||y!==b.y){x+=Math.sign(b.x-x);y+=Math.sign(b.y-y);out.push({x,y})}return out}
+function mDrawPath(t,to){const svg=$('#mpath'),m=MAP.map;if(!svg)return;if(!to){svg.innerHTML='';$('#mmeas').hidden=true;return}
+ const W=mW(m),H=mH(m),sz=+t.sz||1,c=m.cell,half=c*Math.max(1,sz)/2,cells=mPathCells(MDR.start,to),dist=cells.length*5,used=mUsed(t),spd=mSpeed(t),over=used+dist>spd;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
+ const pt=p=>`${(m.ox||0)+p.x*c+half},${(m.oy||0)+p.y*c+half}`;
+ svg.innerHTML=`${cells.map(p=>`<rect x="${(m.ox||0)+p.x*c}" y="${(m.oy||0)+p.y*c}" width="${c*Math.max(1,sz)}" height="${c*Math.max(1,sz)}" class="${over?'over':''}"/>`).join('')}<polyline points="${[MDR.start,...cells].map(pt).join(' ')}" class="${over?'over':''}" stroke-width="${Math.max(3,c/14)}"/><circle cx="${pt(to).split(',')[0]}" cy="${pt(to).split(',')[1]}" r="${Math.max(5,c/9)}" class="${over?'over':''}"/>`;
+ const meas=$('#mmeas');meas.hidden=false;meas.className='mmeas'+(over?' over':'');meas.innerHTML=`<b>${dist} ft</b>${mInCombat()&&mIsTurn(t)?` · ${used+dist} / ${spd} ft this turn`:` · speed ${spd} ft`}${over?' · <span>past your speed</span>':''}`}
+
+/* ---------- view: pan / zoom ---------- */
+function mApplyView(){const st=$('#mstage');if(st){st.style.transform=`translate(${MV.px}px,${MV.py}px) scale(${MV.z})`;st.style.setProperty('--z',MV.z)}}
+function mFit(){const v=$('#mview'),m=MAP.map;if(!v||!m)return;const W=mW(m),H=mH(m),r=v.getBoundingClientRect(),z=Math.min((r.width-20)/W,(r.height-20)/H,2);MV.z=Math.max(.05,z);MV.px=(r.width-W*MV.z)/2;MV.py=(r.height-H*MV.z)/2;mApplyView()}
+function mZoomAt(f,cx,cy){const v=$('#mview').getBoundingClientRect();cx??=v.width/2;cy??=v.height/2;const z=Math.max(.05,Math.min(4,MV.z*f));MV.px=cx-(cx-MV.px)*z/MV.z;MV.py=cy-(cy-MV.py)*z/MV.z;MV.z=z;mApplyView()}
+function mCellAt(e,sz){const m=MAP.map,v=$('#mview').getBoundingClientRect(),sx=(e.clientX-v.left-MV.px)/MV.z,sy=(e.clientY-v.top-MV.py)/MV.z,n=Math.max(1,sz||1);
+ return{x:Math.max(0,Math.min(mCols(m)-n,Math.round((sx-(m.ox||0))/m.cell-n/2))),y:Math.max(0,Math.min(mRows(m)-n,Math.round((sy-(m.oy||0))/m.cell-n/2)))}}
+let mBound=false;
+function mBind(){if(mBound)return;mBound=true;
+ document.addEventListener('pointerdown',e=>{const v=e.target.closest('#mview');if(!v||e.button>0||e.target.closest('.mzoom'))return;const m=MAP.map;if(!m)return;const el=e.target.closest('[data-tk]'),t=el&&m.toks.find(x=>x.id===el.dataset.tk);
+  MDR={id:t?.id||null,tok:!!t,can:t?mCanMove(t):false,sx:e.clientX,sy:e.clientY,px:MV.px,py:MV.py,moved:false,start:t?{x:t.x,y:t.y}:null,pid:e.pointerId};try{v.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+ document.addEventListener('pointermove',e=>{if(!MDR||e.pointerId!==MDR.pid)return;const dx=e.clientX-MDR.sx,dy=e.clientY-MDR.sy;if(!MDR.moved&&Math.hypot(dx,dy)<5)return;
+  if(!MDR.moved){MDR.moved=true;if(MDR.tok&&MDR.can){MSEL=MDR.id;const el=$(`[data-tk="${MDR.id}"]`);el?.classList.add('drag','sel');const gh=el?.cloneNode(true);if(gh){gh.classList.add('ghost');gh.classList.remove('drag','sel','turn');gh.removeAttribute('data-tk');gh.id='mghost';$('#mtoks').appendChild(gh)}mReach()}}
+  if(MDR.tok&&MDR.can){const m=MAP.map,t=m.toks.find(x=>x.id===MDR.id),el=$(`[data-tk="${MDR.id}"]`),v=$('#mview').getBoundingClientRect(),sz=+t.sz||1;
+   el.style.left=((e.clientX-v.left-MV.px)/MV.z-m.cell*Math.max(1,sz)/2)+'px';el.style.top=((e.clientY-v.top-MV.py)/MV.z-m.cell*Math.max(1,sz)/2)+'px';
+   const c=mCellAt(e,sz);MDR.to=c;mDrawPath(t,c.x===MDR.start.x&&c.y===MDR.start.y?null:c)}
+  else if(!MDR.tok||!MDR.can){MV.px=MDR.px+dx;MV.py=MDR.py+dy;mApplyView()}});
+ const end=e=>{if(!MDR||e.pointerId!==MDR.pid)return;const d=MDR,m=MAP.map;MDR=null;$('#mghost')?.remove();mDrawPath(null);
+  if(d.tok&&d.can&&d.moved){const t=m.toks.find(x=>x.id===d.id);if(e.type==='pointercancel'||!d.to||(d.to.x===d.start.x&&d.to.y===d.start.y)){mToks();mReach();return}mCommit(t,d.start,d.to);return}
+  if(!d.moved){if(d.tok){MSEL=MSEL===d.id?null:d.id;mToks();mReach();mapSide();return}
+   const t=MSEL&&m.toks.find(x=>x.id===MSEL);if(t&&mCanMove(t)){const c=mCellAt(e,+t.sz||1);if(c.x!==t.x||c.y!==t.y){mCommit(t,{x:t.x,y:t.y},c);return}}if(MSEL){MSEL=null;mToks();mReach();mapSide()}}};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ document.addEventListener('wheel',e=>{const v=e.target.closest('#mview');if(!v)return;e.preventDefault();const r=v.getBoundingClientRect();mZoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ document.addEventListener('keydown',e=>{if(!$('#mview')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;if(e.key==='Escape'&&MSEL){MSEL=null;mToks();mReach();mapSide()}if(e.key==='+'||e.key==='=')mZoomAt(1.2);if(e.key==='-')mZoomAt(1/1.2);
+  const t=MSEL&&MAP.map?.toks.find(x=>x.id===MSEL),k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(t&&k&&mCanMove(t)){e.preventDefault();const m=MAP.map,n=Math.ceil(+t.sz||1),to={x:Math.max(0,Math.min(mCols(m)-n,t.x+k[0])),y:Math.max(0,Math.min(mRows(m)-n,t.y+k[1]))};if(to.x!==t.x||to.y!==t.y)mCommit(t,{x:t.x,y:t.y},to)}});
+ document.addEventListener('toggle',e=>{if(e.target.classList?.contains('mdet'))MSIDE=e.target.open},true);document.addEventListener('click',mClick);document.addEventListener('change',mChange);document.addEventListener('input',mInput);
+ addEventListener('resize',()=>{if($('#mview')&&MAP.map){MV.fitFor='';mapDraw()}})}
+function mCommit(t,from,to){const dist=mPathCells(from,to).length*5,tk=mTurnKey();t.x=to.x;t.y=to.y;t.mt=Date.now();if(mInCombat()&&mIsTurn(t)){t.used=(t.turn===tk?+t.used||0:0)+dist;t.turn=tk}
+ MSEL=t.id;mToks();mReach();mapSide();mapMoveSave(t);const sp=mSpeed(t),u=mUsed(t);if(mInCombat()&&mIsTurn(t)&&u>sp)toast(`${esc(mName(t))} moved ${dist} ft — that’s ${u} of ${sp} ft this turn (Dash doubles it).`)}
+
+/* ---------- side panel ---------- */
+function mapSide(){const el=$('#mside');if(!el)return;const m=MAP.map,dm=isDM(),sel=m&&m.toks.find(x=>x.id===MSEL);
+ const tokRow=t=>{const st=mStyle(t),hp=mHp(t);return`<div class="mtrow${MSEL===t.id?' on':''}${t.hid?' hidrow':''}"><button class="mtmini sh-${st.sh}" data-mp="sel" data-id="${t.id}" style="--rc:${st.rc};--bg:${st.bg}" aria-label="Select ${esc(mName(t))}"><span class="tk-face">${mFace(t,st)}</span></button><span class="mtn">${esc(mName(t))}${hp&&(t.k==='pc'||dm)?`<small>${hp.hp}/${hp.max} HP</small>`:''}</span>
+  ${(dm||(t.k==='pc'&&canChar(t.cid)))?`<button class="btn sm" data-mp="style" data-id="${t.id}" title="Customize how this piece looks">🎨</button>`:''}${dm?`<button class="btn sm" data-mp="hide" data-id="${t.id}" title="${t.hid?'Hidden from players: click to reveal':'Visible: click to hide from players'}">${t.hid?'🙈':'👁️'}</button><button class="btn sm" data-mp="rm" data-id="${t.id}" title="Take off the map" aria-label="Remove">✕</button>`:''}</div>`};
+ let h='';
+ if(dm){h+=`<h2 class="sub2">Maps</h2><div class="row" style="gap:6px"><select data-mp="pick" style="flex:1;min-width:0" aria-label="Map to edit">${MAP.maps.length?'':'<option value="">No maps yet</option>'}${MAP.maps.map(x=>`<option value="${x.id}" ${x.id===m?.id?'selected':''}>${esc(x.name)}${x.id===MAP.live?' (live)':''}</option>`).join('')}</select><button class="btn sm" data-mp="new">+ New</button></div>`;
+  if(m)h+=`<label class="f" style="margin-top:8px"><span>Name</span><input data-mp="name" value="${esc(m.name)}"></label><div class="row" style="gap:6px;margin-top:8px">${MAP.live===m.id?`<button class="btn sm" data-mp="unlive">Hide from players</button>`:`<button class="btn sm pri" data-mp="live">Show this map to players</button>`}<button class="btn sm" data-mp="del">Delete map</button></div>`}
+ if(m&&dm){h+=`<details class="mdet" ${(MSIDE??!(m.img||m.toks.length))?'open':''}><summary>Background &amp; grid</summary>
+  <div class="row" style="gap:6px;margin:6px 0"><label class="btn sm" style="display:inline-grid;place-items:center">${m.img?'Change picture…':'Upload map picture…'}<input type="file" accept="image/*" data-mp="img" hidden></label>${m.img?'<button class="btn sm" data-mp="noimg">Use plain grid</button>':''}</div>
+  ${m.img?`<label class="f"><span>Squares across the picture</span><div class="row" style="gap:6px"><input type="number" min="1" max="200" data-mp="across" value="${Math.round((m.iw-(m.ox||0))/m.cell*10)/10}" style="width:90px"><span class="note">If the picture has its own grid, count its squares; the site’s grid snaps to match.</span></div></label>
+   <label class="f"><span>Square size (fine-tune) · <b>${Math.round(m.cell*10)/10}px</b></span><input type="range" min="15" max="300" step=".5" data-mp="cell" value="${m.cell}"></label>
+   <label class="f"><span>Shift grid sideways · ${Math.round(m.ox||0)}px</span><input type="range" min="0" max="${Math.ceil(m.cell)}" step=".5" data-mp="ox" value="${m.ox||0}"></label>
+   <label class="f"><span>Shift grid up/down · ${Math.round(m.oy||0)}px</span><input type="range" min="0" max="${Math.ceil(m.cell)}" step=".5" data-mp="oy" value="${m.oy||0}"></label>`
+  :`<label class="f"><span>Ground</span><select data-mp="bg">${Object.entries(MBG).map(([k,l])=>`<option value="${k}" ${m.bg===k?'selected':''}>${l}</option>`).join('')}</select></label><div class="row" style="gap:6px"><label class="f" style="flex:1"><span>Squares wide</span><input type="number" min="4" max="100" data-mp="cols" value="${m.cols}"></label><label class="f" style="flex:1"><span>Squares tall</span><input type="number" min="4" max="100" data-mp="rows" value="${m.rows}"></label></div>`}
+  <div class="row" style="gap:10px;margin-top:6px;align-items:center"><label class="chk"><input type="checkbox" data-mp="grid" ${m.grid?'checked':''}> Show grid</label><input type="color" data-mp="gc" value="${esc(m.gc||'#000000')}" aria-label="Grid color" style="width:42px;height:30px;padding:0"><input type="range" min="0.05" max="1" step=".05" data-mp="ga" value="${m.ga??.28}" aria-label="Grid strength" style="flex:1"></div>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" data-mp="lock" ${m.lock?'checked':''}> In combat, players move only on their turn</label></details>`}
+ if(m){const mine=m.toks.filter(t=>t.k==='pc'&&canChar(t.cid)&&!dm);
+  h+=`<h2 class="sub2">Pieces</h2>`;
+  if(dm){const camps=campList();h+=`<div class="row" style="gap:6px;flex-wrap:wrap"><select data-mp="pcpick" style="flex:1;min-width:120px" aria-label="Character or campaign to add"><option value="*">Whole party${mInCombat()?' (from initiative)':''}</option>${camps.map(c=>`<option value="camp:${esc(c)}">Campaign: ${esc(c)}</option>`).join('')}${Object.entries(chars).map(([id,c])=>`<option value="${id}">${esc(c.name)}</option>`).join('')}</select><button class="btn sm" data-mp="addpc">Add</button></div>
+   <div class="row" style="gap:6px;margin-top:6px">${mInCombat()?'<button class="btn sm" data-mp="addini">Add monsters from initiative</button>':''}</div>
+   <div class="row" style="gap:6px;margin-top:6px"><input data-mp="npcname" value="${esc(MNPC)}" placeholder="Monster or NPC name" style="flex:1;min-width:0"><select data-mp="npcsz" aria-label="Size">${MSZ.map(([v,l])=>`<option value="${v}" ${v===1?'selected':''}>${l}</option>`).join('')}</select><button class="btn sm" data-mp="addnpc">Add</button></div>`}
+  else if(mine.length)h+=`<p class="note" style="margin:0 0 6px">Drag your piece to move it, or tap it and then tap a square. Arrow keys work too. 🎨 changes how it looks.</p>`;
+  else h+=`<p class="note" style="margin:0 0 6px">Your piece appears when the DM puts it on the map.</p>`;
+  h+=`<div class="mtlist">${m.toks.filter(t=>t.k!=='pc'||chars[t.cid]).map(tokRow).join('')||'<p class="note">No pieces on this map yet.</p>'}</div>`;
+  if(sel){const sp=mSpeed(sel),u=mUsed(sel);h+=`<div class="msel"><b>${esc(mName(sel))}</b> · speed ${sp} ft${mInCombat()&&mIsTurn(sel)?` · <b>${Math.max(0,sp-u)} ft left</b> this turn`:''}${dm||canChar(sel.cid)?'':'<br><span class="note">You can’t move this piece.</span>'}${dm&&mInCombat()&&mIsTurn(sel)&&u?' <button class="linkb" data-mp="resetmv">reset movement</button>':''}</div>`}}
+ el.innerHTML=h}
+
+/* ---------- actions ---------- */
+async function mClick(e){const b=e.target.closest('[data-mp],[data-mz]');if(!b||!$('#mview')||b.tagName==='SELECT'||b.tagName==='INPUT')return;const d=b.dataset,m=MAP.map;
+ if(d.mz){if(d.mz==='fit')mFit();else mZoomAt(d.mz==='in'?1.25:.8);return}
+ if(d.mp==='next'){dmClick({dataset:{dm:'next'}});mapTop();mToks();mReach();return}
+ if(d.mp==='sel'){MSEL=MSEL===d.id?null:d.id;mToks();mReach();mapSide();return}
+ if(d.mp==='style'){tkOpen(d.id);return}
+ if(d.mp==='new'){const nm=mNew('Encounter '+(MAP.maps.length+1));MAP.map=nm;MAP.cur=nm.id;MAP.maps.push({id:nm.id,name:nm.name});MV.fitFor='';mapPersist(true);mapTop();mapSide();mapDraw();return}
+ if(!m)return;
+ if(d.mp==='live'){await mapLive(m.id);toast('Everyone now sees '+esc(m.name));return}
+ if(d.mp==='unlive'){await mapLive('');toast('Players no longer see a map');return}
+ if(d.mp==='del'){if(!confirm(`Delete the map “${m.name}”? This can’t be undone.`))return;if(mode==='local'){const o=mLocal();delete o.maps[m.id];if(o.live===m.id)o.live='';mLocalSave(o)}else{await api('mapDelete',{id:m.id});if(m.img)await api('saveArt',{id:'map:'+m.id+':'+m.img,art:''})}MAP.maps=MAP.maps.filter(x=>x.id!==m.id);MAP.cur=MAP.maps[0]?.id||'';MAP.map=null;MAP.v=null;await mapFetch(true);mapTop();mapSide();mapDraw();return}
+ if(d.mp==='noimg'){m.img=0;m.iw=m.ih=0;m.cell=70;m.ox=m.oy=0;MV.fitFor='';mapPersist();mapSide();mapDraw();return}
+ if(d.mp==='hide'){const t=m.toks.find(x=>x.id===d.id);t.hid=t.hid?0:1;mapPersist();mToks();mapSide();return}
+ if(d.mp==='rm'){m.toks=m.toks.filter(x=>x.id!==d.id);if(MSEL===d.id)MSEL=null;mapPersist();mToks();mReach();mapSide();return}
+ if(d.mp==='resetmv'){const t=m.toks.find(x=>x.id===MSEL);if(t){t.used=0;t.mt=Date.now();mapMoveSave(t);mReach();mapSide()}return}
+ if(d.mp==='addpc'){const v=$('[data-mp="pcpick"]').value;let ids=v==='*'?(mInCombat()?(DMS.cbt||[]).filter(x=>x.k==='pc').map(x=>x.cid):Object.keys(chars)):v.startsWith('camp:')?Object.keys(chars).filter(id=>chars[id].camp===v.slice(5)):[v];ids=ids.filter(id=>chars[id]&&!m.toks.some(t=>t.k==='pc'&&t.cid===id));if(!ids.length){toast('Those characters are already on the map');return}ids.forEach(id=>mPlace({id:uid('t'),k:'pc',cid:id,sz:/large/i.test(fSp(chars[id].species)?.size||'')?2:1}));mapPersist();mToks();mapSide();toast(`Added ${ids.length} piece${ids.length>1?'s':''}`);return}
+ if(d.mp==='addini'){const L=(DMS.cbt||[]).filter(x=>x.k==='npc'&&!m.toks.some(t=>t.k==='npc'&&t.n===x.n));if(!L.length){toast('Every monster in initiative is already on the map');return}L.forEach(x=>mPlace({id:uid('t'),k:'npc',n:x.n,base:x.base,sz:mGuessSize(x.base||x.n),st:mMonStyle(x.base||x.n)}));mapPersist();mToks();mapSide();toast(`Added ${L.length} monster${L.length>1?'s':''}`);return}
+ if(d.mp==='addnpc'){const n=$('[data-mp="npcname"]').value.trim();MNPC=n;if(!n){toast('Type a name first');return}const have=m.toks.filter(t=>t.k==='npc'&&(t.n===n||t.n.startsWith(n+' '))).length;const nm=have?`${n} ${have+1}`:n;mPlace({id:uid('t'),k:'npc',n:nm,base:n,sz:+$('[data-mp="npcsz"]').value||1,st:mMonStyle(n)});mapPersist();mToks();mapSide();return}}
+function mGuessSize(n){return/ogre|troll|giant|horse|bear|wyvern|owlbear|minotaur|ettin|griffon|hippogriff|young .*dragon/i.test(n)?(/adult|ancient|tarrasque|kraken/i.test(n)?3:2):/adult .*dragon|roc|purple worm|elephant/i.test(n)?3:/rat\b|bat\b|imp|sprite|pixie|cat\b/i.test(n)?.5:1}
+function mMonStyle(n){const g=/dragon|wyrm|drake|wyvern/i.test(n)?'🐉':/wolf|dog|hound/i.test(n)?'🐺':/bear/i.test(n)?'🐻':/spider/i.test(n)?'🕷️':/bat/i.test(n)?'🦇':/snake|serpent|naga/i.test(n)?'🐍':/rat/i.test(n)?'🐀':/zombie|ghoul/i.test(n)?'🧟':/vampire/i.test(n)?'🧛':/ghost|specter|wraith|shadow/i.test(n)?'👻':/skeleton|lich/i.test(n)?'💀':/orc|ogre|troll|goblin|hobgoblin|bugbear|kobold/i.test(n)?'👹':/demon|devil|imp|fiend/i.test(n)?'👺':/eye|beholder/i.test(n)?'👁️':/bandit|cultist|guard|knight|thug|soldier|veteran|scout/i.test(n)?'⚔️':/mage|priest|acolyte|wizard|druid/i.test(n)?'🔮':'💀';return{src:'glyph',g}}
+function mPlace(t){const m=MAP.map,n=Math.max(1,Math.ceil(+t.sz||1)),busyAt=(x,y)=>m.toks.some(o=>{const k=Math.max(1,Math.ceil(+o.sz||1));return x<o.x+k&&x+n>o.x&&y<o.y+k&&y+n>o.y});
+ const v=$('#mview').getBoundingClientRect(),cx=Math.round(((v.width/2-MV.px)/MV.z-(m.ox||0))/m.cell),cy=Math.round(((v.height/2-MV.py)/MV.z-(m.oy||0))/m.cell);
+ for(let r=0;r<40;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=cx+dx,y=cy+dy;if(x<0||y<0||x+n>mCols(m)||y+n>mRows(m))continue;if(!busyAt(x,y)){t.x=x;t.y=y;t.mt=Date.now();m.toks.push(t);return}}
+ t.x=0;t.y=0;m.toks.push(t)}
+function mChange(e){const t=e.target,d=t.dataset;if(!d.mp||!$('#mview'))return;const m=MAP.map;
+ if(d.mp==='pick'){MAP.cur=t.value;MAP.map=null;MAP.v=null;MV.fitFor='';mapFetch(true).then(()=>{mapTop();mapSide();mapDraw()});return}
+ if(!m)return;
+ if(d.mp==='img'){const f=t.files[0];if(!f)return;mUploadMap(f);return}
+ if(d.mp==='name'){m.name=t.value.trim()||'Map';const x=MAP.maps.find(q=>q.id===m.id);if(x)x.name=m.name;mapPersist();mapTop();mapSide();return}
+ if(d.mp==='across'){const n=+t.value;if(n>0&&m.iw){m.cell=(m.iw-(m.ox||0))/n;mapPersist();mapDraw();mapSide()}return}
+ if(d.mp==='cols'||d.mp==='rows'){m[d.mp]=Math.max(4,Math.min(100,+t.value||m[d.mp]));MV.fitFor='';mapPersist();mapDraw();return}
+ if(d.mp==='bg'){m.bg=t.value;mapPersist();mapDraw();return}
+ if(d.mp==='grid'||d.mp==='lock'){m[d.mp]=t.checked?1:0;mapPersist();mapDraw();return}
+ if(['cell','ox','oy','ga','gc'].includes(d.mp)){mapPersist();mapSide()}}
+function mInput(e){const t=e.target,d=t.dataset;if(!d.mp||!$('#mview'))return;const m=MAP.map;if(!m)return;
+ if(['cell','ox','oy','ga'].includes(d.mp)){m[d.mp]=+t.value;const lab=t.closest('label')?.querySelector('span');if(lab&&d.mp==='cell')lab.innerHTML=`Square size (fine-tune) · <b>${Math.round(m.cell*10)/10}px</b>`;if(lab&&d.mp==='ox')lab.textContent=`Shift grid sideways · ${Math.round(m.ox)}px`;if(lab&&d.mp==='oy')lab.textContent=`Shift grid up/down · ${Math.round(m.oy)}px`;mapDraw();return}
+ if(d.mp==='gc'){m.gc=t.value;mapDraw()}}
+function mUploadMap(f){const m=MAP.map,r=new FileReader();toast('Preparing the map picture…');r.onload=()=>{const im=new Image();im.onload=async()=>{let w=Math.min(3000,im.width),q=.85,data='';
+  for(let k=0;k<10;k++){const h=Math.round(im.height*w/im.width),cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);data=cv.toDataURL('image/jpeg',q);if(data.length<2800000)break;if(q>.7)q-=.05;else w=Math.round(w*.85)}
+  const iw=w,ih=Math.round(im.height*w/im.width),ver=Date.now().toString(36),id='map:'+m.id+':'+ver;
+  try{if(mode==='sheets'){const res=await api('saveArt',{id,art:data});if(res.error)throw new Error(res.error==='too_big'?'the picture is too large even after shrinking':res.error);if(m.img)api('saveArt',{id:'map:'+m.id+':'+m.img,art:''})}else{try{ls.set('ledger-art-'+id,data)}catch(x){}}
+   MIMG[id]=data;const across=m.img&&m.iw?Math.round((m.iw-(m.ox||0))/m.cell):Math.max(8,Math.round(iw/70));m.img=ver;m.iw=iw;m.ih=ih;m.ox=0;m.oy=0;m.cell=iw/across;MV.fitFor='';mapPersist(true);mapDraw();mapSide();toast('Map picture saved. Set “Squares across the picture” so the grid matches.')}catch(err){toast('Couldn’t save the picture: '+esc(err.message||err))}};im.src=r.result};r.readAsDataURL(f)}
+
+/* ---------- piece customizer ---------- */
+function tkOpen(id){const m=MAP.map,t=m&&m.toks.find(x=>x.id===id);if(!t)return;const pc=t.k==='pc';if(pc&&!canChar(t.cid)&&!isDM())return;if(!pc&&!isDM())return;
+ const st=JSON.parse(JSON.stringify(mStyle(t)));let img=pc?mImg(mTokImgId(t)):st.img||'',imgNew=null,sz=+t.sz||1,nm=t.n||'',hid=!!t.hid,lab=t.lab||'';
+ const el=document.createElement('div');el.id='picm';document.body.appendChild(el);const close=()=>el.remove();el.addEventListener('click',e=>{if(e.target===el)close()});
+ const opt=(k,obj,cur)=>Object.entries(obj).map(([v,l])=>`<button class="tkopt${cur===v?' on':''}" data-tko="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('');
+ const prev=()=>{const fake={...t,st:{...st,img:imgNew||img},n:nm||t.n,lab,sz:1};const face=st.src==='upload'?(imgNew||img?`<img src="${imgNew||img}" alt="">`:'<span class="tk-i">?</span>'):mFace(fake,st);
+  return`<div class="tk tkprev sh-${st.sh} fr-${st.fr}${st.au?' au-'+st.au:''}${st.fx?' fx-'+st.fx:''} np-always" style="--rc:${st.rc};--bg:${st.bg};--ac:${st.ac||st.rc}"><div class="tk-in">${st.au?'<div class="tk-au"></div>':''}<div class="tk-rim"></div><div class="tk-face">${face}</div>${st.fx==='embers'||st.fx==='sparkle'?'<i class="p1"></i><i class="p2"></i><i class="p3"></i>':''}</div><div class="tk-name">${esc(pc?chars[t.cid].name:(nm||'?'))}</div></div>`};
+ const draw=()=>{el.innerHTML=`<div class="picbox box tkbox"><h2 class="sub2" style="margin-top:0">${pc?'Your map piece':'Monster piece'}: ${esc(pc?chars[t.cid].name:nm)}</h2>
+  <div class="tkgrid"><div class="tkpv">${prev()}</div><div>
+   <div class="tklbl">Quick styles</div><div class="tkopts">${Object.keys(MPRESET).map(k=>`<button class="tkopt" data-tkp="${k}">${k}</button>`).join('')}</div>
+   <div class="tklbl">Picture</div><div class="tkopts">${pc?`<button class="tkopt${st.src==='portrait'?' on':''}" data-tko="src" data-v="portrait" ${chars[t.cid].pic?'':'disabled title="Add a portrait on the sheet first"'}>Portrait</button>`:''}<button class="tkopt${st.src==='upload'?' on':''}" data-tko="src" data-v="upload">Uploaded token</button><button class="tkopt${st.src==='glyph'?' on':''}" data-tko="src" data-v="glyph">Symbol</button><button class="tkopt${st.src==='initial'||!st.src?' on':''}" data-tko="src" data-v="initial">Initials</button></div>
+   ${st.src==='upload'?`<label class="btn sm" style="display:inline-grid;place-items:center;margin:4px 0">Upload a token picture…<input type="file" accept="image/*" id="tkf" hidden></label><span class="note" style="font-size:12px"> Round or transparent token art works best.</span>`:''}
+   ${st.src==='glyph'?`<div class="tkglyphs">${MGLYPH.map(g=>`<button class="tkg${st.g===g?' on':''}" data-tkg="${g}">${g}</button>`).join('')}</div>`:''}
+   ${st.src==='initial'||!st.src?`<label class="f"><span>Letters on the piece</span><input id="tklab" maxlength="3" value="${esc(lab)}" placeholder="auto"></label>`:''}
+  </div></div>
+  <div class="tklbl">Shape</div><div class="tkopts">${opt('sh',MSHAPE,st.sh)}</div>
+  <div class="tklbl">Frame</div><div class="tkopts">${opt('fr',MFRAME,st.fr)}</div>
+  <div class="tklbl">Ring color</div><div class="tkcols">${MCOLORS.map(c=>`<button class="tkc${st.rc===c?' on':''}" data-tkc="rc" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" data-tkcc="rc" value="${st.rc}" aria-label="Custom ring color"></div>
+  <div class="tklbl">Background behind the symbol</div><div class="tkcols">${MCOLORS.map(c=>`<button class="tkc${st.bg===c?' on':''}" data-tkc="bg" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" data-tkcc="bg" value="${st.bg}" aria-label="Custom background color"></div>
+  <div class="tklbl">Aura</div><div class="tkopts">${opt('au',MAURA,st.au)}<input type="color" data-tkcc="ac" value="${st.ac||st.rc}" aria-label="Aura color" title="Aura color"></div>
+  <div class="tklbl">Effect</div><div class="tkopts">${opt('fx',MFX,st.fx)}</div>
+  <div class="tklbl">Name label</div><div class="tkopts">${opt('np',MNAME,st.np)}</div>
+  ${isDM()?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${pc?'':`<label class="f" style="flex:1;min-width:140px"><span>Name</span><input id="tkn" value="${esc(nm)}"></label>`}<label class="f"><span>Size</span><select id="tksz">${MSZ.map(([v,l])=>`<option value="${v}" ${v===sz?'selected':''}>${l}</option>`).join('')}</select></label>${pc?'':`<label class="chk" style="align-self:end"><input type="checkbox" id="tkhid" ${hid?'checked':''}> Hidden from players</label>`}</div>`:''}
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" id="tkx">Cancel</button><button class="btn pri" id="tkok">Save piece</button></div></div>`;bindD()};
+ const bindD=()=>{el.querySelector('#tkx').onclick=close;
+  el.querySelectorAll('[data-tko]').forEach(b=>b.onclick=()=>{st[b.dataset.tko]=b.dataset.v;draw()});
+  el.querySelectorAll('[data-tkp]').forEach(b=>b.onclick=()=>{Object.assign(st,MPRESET[b.dataset.tkp]);draw()});
+  el.querySelectorAll('[data-tkg]').forEach(b=>b.onclick=()=>{st.g=b.dataset.tkg;draw()});
+  el.querySelectorAll('[data-tkc]').forEach(b=>b.onclick=()=>{st[b.dataset.tkc]=b.dataset.v;draw()});
+  el.querySelectorAll('[data-tkcc]').forEach(i=>i.onchange=()=>{st[i.dataset.tkcc]=i.value;draw()});
+  el.querySelector('#tklab')?.addEventListener('change',e=>{lab=e.target.value.trim().toUpperCase();draw()});
+  el.querySelector('#tkn')?.addEventListener('change',e=>{nm=e.target.value.trim();draw()});
+  el.querySelector('#tksz')?.addEventListener('change',e=>{sz=+e.target.value});
+  el.querySelector('#tkhid')?.addEventListener('change',e=>{hid=e.target.checked});
+  el.querySelector('#tkf')?.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height),N=pc?160:96,cv=document.createElement('canvas');cv.width=cv.height=N;cv.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,N,N);let dURL=cv.toDataURL('image/png');if(dURL.length>(pc?120000:40000))dURL=cv.toDataURL('image/webp',.85);if(!/^data:image\/webp/.test(dURL)&&dURL.length>(pc?120000:40000))dURL=cv.toDataURL('image/jpeg',.85);imgNew=dURL;draw()};im.src=r.result};r.readAsDataURL(f)});
+  el.querySelector('#tkok').onclick=async()=>{const b=el.querySelector('#tkok');b.disabled=true;b.textContent='Saving…';
+   try{if(pc){const c=chars[t.cid],s={...st};delete s.img;if(imgNew){const id=mTokImgId(t);if(mode==='sheets'){const r=await api('saveArt',{id,art:imgNew});if(r.error)throw new Error(r.error)}else ls.set('ledger-art-'+id,imgNew);MIMG[id]=imgNew}
+     c.tok={...s,lab};touch(t.cid,'Map piece changed');if(isDM()&&sz!==(+t.sz||1)){t.sz=sz;mapPersist()}}
+    else{t.st={...st,img:imgNew||st.img||''};if(st.src!=='upload')delete t.st.img;t.n=nm||t.n;t.lab=lab;t.sz=sz;t.hid=hid?1:0;mapPersist()}
+    close();mToks();mapSide();toast('Piece saved')}catch(err){b.disabled=false;b.textContent='Save piece';toast('Couldn’t save: '+esc(err.message||err))}}};
+ draw()}
+
+/* poll the map while the page is open */
+(function mloop(){setTimeout(async()=>{if(location.hash==='#map'&&document.visibilityState==='visible'&&mode==='sheets'&&!MDR){if(await mapFetch()){mapTop();if(!busy())mapSide();mapDraw()}}mloop()},2500)})();
 function goLocal(){mode='local';ME={name:'You',role:'dm'};try{const j=JSON.parse(ls.get(LK)||'null');if(j&&typeof j==='object')for(const k in j)chars[k]=fix(j[k]);const b=JSON.parse(ls.get(BK)||'null');if(b&&typeof b==='object')BREW=b;const d=JSON.parse(ls.get(DK)||'null');if(d&&d.cbt)DMS=d}catch(e){}
  if(!Object.keys(chars).length&&window.SEED_ARIA){chars.aria=fix(window.SEED_ARIA);saveLocal()}COMP=null;status('Saved in this browser only');render()}
 API=(window.LEDGER_CONFIG&&window.LEDGER_CONFIG.api)||ls.get('ledger-api')||'';KEY=ls.get('ledger-key')||'';
 if(!API)goLocal();else if(!KEY){mode='signin';render()}else{render();syncNow()}
-(function loop(){const ms=(DMS.cbt||[]).length>0?4000:/^#(c-|dm)/.test(location.hash)?8000:15000;setTimeout(()=>{if(document.visibilityState==='visible')syncNow();loop()},ms)})();
+(function loop(){const ms=(DMS.cbt||[]).length>0?4000:/^#(c-|dm|map)/.test(location.hash)?8000:15000;setTimeout(()=>{if(document.visibilityState==='visible')syncNow();loop()},ms)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.dataset.wcancel||(a.getAttribute('href')==='#create'&&W?.editId))W=null},true);
 document.addEventListener('change',e=>{if(e.target.id==='skinsel'){ls.set('ledger-skin',e.target.value);applySkin()}});
 window.__ledger={get W(){return W},get C(){return C},wPending:()=>wPending()};
 
+window.__ledger.map=()=>MAP;
 }
