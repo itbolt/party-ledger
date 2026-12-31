@@ -598,3 +598,8 @@ textarea.grow.tall{min-height:88px}
 .mtab.on{background:var(--paper);font-weight:700;color:var(--red)}
 .cmdet{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}.cmdet summary{cursor:pointer;font-weight:600;font-size:14px}.cmdet .chips{margin-top:6px}
 .monl{margin-top:2px}.montr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.monn{margin-top:4px;font-style:italic;white-space:pre-wrap}
+.crband{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.crband:last-of-type{border-bottom:0}
+.crtab{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.crtab table{width:100%;border-collapse:collapse;font-size:14px}.crtab th{position:sticky;top:0;background:var(--paper);text-align:left;padding:6px 8px;font-size:12px;color:var(--red)}
+.crtab td{padding:4px 8px;border-top:1px solid var(--line)}
+.crl{font-weight:700;font-size:12px;padding:1px 7px;border-radius:99px}.crl.low{background:#2e8b5733;color:#2e8b57}.crl.mod{background:#d4a01733;color:#a77b00}.crl.high{background:#e67e2233;color:#c0601a}.crl.deadly{background:#c0392b33;color:#c0392b}
