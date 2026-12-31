@@ -1133,10 +1133,10 @@ function mShowPath(t,to,P){const svg=$('#mpath'),m=MAP.map,meas=$('#mmeas');if(!
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);const pt=p=>`${(m.ox||0)+p.x*c+half},${(m.oy||0)+p.y*c+half}`;
  if(cells&&P.wall&&P.wall(to.x,to.y)){svg.innerHTML=`${cells.map(p=>`<rect x="${(m.ox||0)+p.x*c}" y="${(m.oy||0)+p.y*c}" width="${c*n}" height="${c*n}" class="over"/>`).join('')}`;meas.hidden=false;meas.className='mmeas over';meas.innerHTML='<b>A wall is in the way</b>';return}
  if(!cells||!ok){svg.innerHTML=`<rect x="${(m.ox||0)+to.x*c}" y="${(m.oy||0)+to.y*c}" width="${c*n}" height="${c*n}" class="nogo"/>`;meas.hidden=false;meas.className='mmeas over';meas.innerHTML=cells?'<b>That square is taken</b>':'<b>No way through</b> · walls or creatures block every path';return}
- const over=used+cost>spd,dash=used+cost<=spd*2,cls=over?(dash?'dash':'over'):'';
+ const over=turn&&used+cost>spd,dash=used+cost<=spd*2,cls=over?(dash?'dash':'over'):'';
  svg.innerHTML=`${cells.map(p=>`<rect x="${(m.ox||0)+p.x*c}" y="${(m.oy||0)+p.y*c}" width="${c*n}" height="${c*n}" class="${cls}"/>`).join('')}<polyline points="${[{x:t.x,y:t.y},...cells].map(pt).join(' ')}" class="${cls}" stroke-width="${Math.max(3,c/14)}"/><circle cx="${pt(to).split(',')[0]}" cy="${pt(to).split(',')[1]}" r="${Math.max(5,c/9)}" class="${cls}"/>`;
  const rough=cost-cells.length*5;meas.hidden=false;meas.className='mmeas'+(over?(dash?' dash':' over'):'');
- meas.innerHTML=`<b>${cost} ft</b>${rough?` <span class="note2">(+${rough} difficult terrain)</span>`:''}${turn?` · ${used+cost} / ${spd} ft this turn`:` · speed ${spd} ft`}${over?(turn?(dash?' · <span>needs Dash</span>':' · <span>too far this turn</span>'):(dash?' · <span>more than one move (Dash)</span>':' · <span>more than two moves</span>')):''}`}
+ meas.innerHTML=`<b>${cost} ft</b>${rough?` <span class="note2">(+${rough} difficult terrain)</span>`:''}${turn?` · ${used+cost} / ${spd} ft this turn`:` · speed ${spd} ft`}${over?(dash?' · <span>needs Dash</span>':` · <span>too far, even with Dash${isDM()?'':' — you can’t move there'}</span>`):''}`}
 function mRuler(a,b){const svg=$('#mpath'),m=MAP.map,meas=$('#mmeas');if(!svg)return;if(!a||!b){svg.innerHTML='';meas.hidden=true;return}const c=m.cell,W=mW(m),H=mH(m),pt=p=>[(m.ox||0)+p.x*c+c/2,(m.oy||0)+p.y*c+c/2],[x1,y1]=pt(a),[x2,y2]=pt(b),sq=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
  svg.innerHTML=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="ruler" stroke-width="${Math.max(3,c/16)}"/><circle cx="${x1}" cy="${y1}" r="${c/8}" class="ruler"/><circle cx="${x2}" cy="${y2}" r="${c/8}" class="ruler"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2-c/4}" class="rtxt" font-size="${Math.max(14,c/2.6)}">${sq*5} ft</text>`;
@@ -1183,11 +1183,12 @@ function mBind(){if(mBound)return;mBound=true;
  addEventListener('resize',()=>{if($('#mview')&&MAP.map){MV.fitFor='';mapDraw()}})}
 function mCommit(t,to){const P=mLine(t),cost=P.cost(to.x,to.y),ok=true,cells=P.path(to.x,to.y);
  if(P.wall(to.x,to.y)&&!isDM()){toast('A wall is in the way.');mToks();mReach();return}
+ {const sp0=mSpeed(t),u0=mInCombat()&&mIsTurn(t)?mUsed(t):-1;if(u0>=0&&!isDM()&&u0+cost>sp0*2){toast(`Too far: that’s ${u0+cost} ft this turn, more than ${sp0*2} ft even with Dash.`);mToks();mReach();return}}
  const dist=isFinite(cost)?cost:Math.max(Math.abs(to.x-t.x),Math.abs(to.y-t.y))*5,tk=mTurnKey();
  const el=$(`[data-tk="${t.id}"]`),m=MAP.map,sz=+t.sz||1,off=sz<1?m.cell*(1-sz)/2:0;
  if(el&&cells&&cells.length>1&&!MDR){el.classList.add('walk');cells.forEach((p,i)=>setTimeout(()=>{el.style.left=((m.ox||0)+p.x*m.cell+off)+'px';el.style.top=((m.oy||0)+p.y*m.cell+off)+'px';if(i===cells.length-1)setTimeout(()=>el.classList.remove('walk'),160)},i*120))}
  t.x=to.x;t.y=to.y;t.mt=Date.now();if(mInCombat()&&mIsTurn(t)){t.used=(t.turn===tk?+t.used||0:0)+dist;t.turn=tk}
- MSEL=t.id;MHOV=null;mShowPath(null,null);if(!(cells&&cells.length>1))mToks();else setTimeout(mToks,cells.length*120+200);mReach();mapSide();mapMoveSave(t);const sp=mSpeed(t),u=mUsed(t);if(mInCombat()&&mIsTurn(t)&&u>sp)toast(`${esc(mName(t))} moved ${dist} ft — that’s ${u} of ${sp} ft this turn${u<=sp*2?' (needs Dash)':''}.`)}
+ MSEL=t.id;MHOV=null;mShowPath(null,null);if(!(cells&&cells.length>1))mToks();else setTimeout(mToks,cells.length*120+200);mReach();mapSide();mapMoveSave(t);const sp=mSpeed(t),u=mUsed(t);if(mInCombat()&&mIsTurn(t)&&u>sp)toast(`⚠️ <b>${esc(mName(t))} needs to Dash</b> for this: ${u} of ${sp} ft this turn. Dashing uses your action (or a Bonus Action with Cunning Action and similar).`,6000)}
 
 /* ---------- side panel ---------- */
 function mLogRefresh(){const el=$('#mlog');if(el)el.innerHTML=mLogHtml()}
