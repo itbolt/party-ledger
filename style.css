@@ -603,3 +603,4 @@ textarea.grow.tall{min-height:88px}
 .crtab table{width:100%;border-collapse:collapse;font-size:14px}.crtab th{position:sticky;top:0;background:var(--paper);text-align:left;padding:6px 8px;font-size:12px;color:var(--red)}
 .crtab td{padding:4px 8px;border-top:1px solid var(--line)}
 .crl{font-weight:700;font-size:12px;padding:1px 7px;border-radius:99px}.crl.low{background:#2e8b5733;color:#2e8b57}.crl.mod{background:#d4a01733;color:#a77b00}.crl.high{background:#e67e2233;color:#c0601a}.crl.deadly{background:#c0392b33;color:#c0392b}
+.monatk{white-space:pre-line}
