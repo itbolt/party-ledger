@@ -56,7 +56,7 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ error: 'bad_request' }); }
   // Reads (and the append-only roll log) don't need to queue behind writes; only changes take the lock.
-  const lock = LockService.getScriptLock(), quiet = ['sync', 'getArt', 'roll', 'mapGet'].indexOf(req.action) >= 0;
+  const lock = LockService.getScriptLock(), quiet = ['sync', 'getArt', 'roll', 'mapGet', 'ping'].indexOf(req.action) >= 0;
   try {
     if (!quiet) lock.waitLock(20000);
     if (!tab('Players')) setup();
@@ -187,11 +187,21 @@ function handle(req, who) {
       // Battle maps. Players get the live map without hidden pieces; the DM can open any map.
       const P = PropertiesService.getScriptProperties(), v = P.getProperty('mapv') || '0', live = P.getProperty('maplive') || '';
       const want = isDM && req.id ? String(req.id) : live;
-      if (req.since && String(req.since) === v && String(req.had || '') === want) return { same: true, v: v };
+      const pings = recentPings(want);
+      if (req.since && String(req.since) === v && String(req.had || '') === want) return { same: true, v: v, pings: pings };
       const all = readMaps(), m = all[want] || null;
-      const res = { v: v, live: live, map: m && !isDM ? stripHidden(m) : m };
+      const res = { v: v, live: live, map: m && !isDM ? stripHidden(m) : m, pings: pings };
       if (isDM) res.maps = Object.keys(all).map(function (k) { return { id: k, name: all[k].name || 'Map' }; });
       return res;
+    }
+    case 'ping': {
+      // Map pings: short-lived markers anyone can drop; kept for 20 seconds.
+      const P = PropertiesService.getScriptProperties(), now = Date.now();
+      let L = []; try { L = JSON.parse(P.getProperty('mapPings') || '[]'); } catch (e) {}
+      L = L.filter(function (p) { return now - p.t < 20000; }).slice(-15);
+      L.push({ id: String(now) + Math.floor(Math.random() * 1000), map: String(req.id || ''), x: Math.max(0, Math.round(+req.x || 0)), y: Math.max(0, Math.round(+req.y || 0)), by: who.name, c: String(req.c || '').slice(0, 9), t: now });
+      P.setProperty('mapPings', JSON.stringify(L));
+      return { ok: true };
     }
     case 'mapSave': {
       if (!isDM) return { error: 'dm_only' };
@@ -280,6 +290,10 @@ function recentRolls(since) {
   const sh = tab('Rolls'); if (!sh || sh.getLastRow() < 2) return [];
   const n = Math.min(40, sh.getLastRow() - 1), rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, 4).getValues(), s = +since || 0;
   return rows.map(function (r) { return { t: new Date(r[0]).getTime(), by: String(r[1]), ch: String(r[2]), s: String(r[3]) }; }).filter(function (r) { return r.t > s; });
+}
+function recentPings(mapId) {
+  let L = []; try { L = JSON.parse(PropertiesService.getScriptProperties().getProperty('mapPings') || '[]'); } catch (e) {}
+  const now = Date.now(); return L.filter(function (p) { return now - p.t < 20000 && p.map === mapId; });
 }
 function mapsTab() {
   let sh = tab('Maps');
