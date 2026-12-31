@@ -416,7 +416,7 @@ textarea.grow.tall{min-height:88px}
 .mview:active{cursor:grabbing}
 .mstage{position:absolute;left:0;top:0;transform-origin:0 0}
 .mbgimg{position:absolute;inset:0;background:center/100% 100% no-repeat}
-.mbg-parchment{background:#e9dcbc radial-gradient(circle at 30% 20%,#f4ead2,transparent 60%),#e2d2ad}
+.mbg-parchment{background:radial-gradient(circle at 30% 20%,#f4ead2,transparent 60%) #e2d2ad}
 .mbg-stone{background:repeating-linear-gradient(0deg,#5b5852 0 2px,transparent 2px 70px),repeating-linear-gradient(90deg,#5b5852 0 2px,transparent 2px 140px),#7a766e}
 .mbg-grass{background:radial-gradient(circle at 20% 30%,#6f9a3f,transparent 40%),radial-gradient(circle at 70% 70%,#557d2d,transparent 45%),#62893a}
 .mbg-wood{background:repeating-linear-gradient(90deg,#6b4a2b 0 66px,#5a3d22 66px 70px),#6b4a2b}
@@ -552,3 +552,8 @@ textarea.grow.tall{min-height:88px}
 .gearbox .btn{margin:4px 0 4px}
 .gearul{columns:2;margin:6px 0 4px 18px;padding:0}.gearul li{break-inside:avoid}
 @media (max-width:600px){.gearul{columns:1}}
+.hpdmg{color:#c0392b}.hpheal{color:#2e8b57}
+.mlog{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;font-size:14px}
+.mlog li{padding:5px 0;border-bottom:1px solid var(--line)}.mlog li small{display:block}
+.mlog li.hpr{font-weight:700;color:var(--red);border-bottom:2px solid var(--red);padding-top:8px}
+.mhp{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.mhpv{font-size:15px;margin-bottom:6px}.mhpv b{font-size:20px}
