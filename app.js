@@ -1083,7 +1083,7 @@ const MIMG={};
 function mImg(id){if(id in MIMG)return MIMG[id];MIMG[id]='';if(mode==='local'){MIMG[id]=ls.get('ledger-art-'+id)||'';return MIMG[id]}if(mode==='sheets')api('getArt',{id}).then(r=>{if(r&&r.art){MIMG[id]=r.art;mapDraw()}}).catch(()=>{});return''}
 
 /* ---------- page ---------- */
-function mapPage(){return`<div class="mpage"><div class="mtop" id="mtop"></div><div class="mlay"><div class="mview" id="mview" tabindex="0" aria-label="Battle map. Drag a piece to move it, drag empty space to pan, scroll to zoom."><div class="mstage" id="mstage"><div class="mbgimg" id="mbg"></div><svg class="mgrid" id="mgrid"></svg><svg class="mgrid" id="mter"></svg><svg class="mgrid mreachs" id="mreach"></svg><svg class="mpath" id="mpath"></svg><div id="mtoks"></div></div><div class="mempty" id="mempty" hidden></div><div class="mtools" id="mtools"></div><div class="mzoom"><button class="btn sm" data-mz="out" aria-label="Zoom out">−</button><button class="btn sm" data-mz="fit">Fit</button><button class="btn sm" data-mz="in" aria-label="Zoom in">+</button></div><div class="mmeas" id="mmeas" hidden></div></div><aside class="mside box" id="mside"></aside></div></div>`}
+function mapPage(){return`<div class="mpage"><div class="mtop" id="mtop"></div><div class="mlay"><div class="mview" id="mview" tabindex="0" aria-label="Battle map. Drag a piece to move it, drag empty space to pan, scroll to zoom."><div class="mstage" id="mstage"><div class="mbgimg" id="mbg"></div><svg class="mgrid" id="mgrid"></svg><svg class="mgrid" id="mhl"></svg><svg class="mgrid" id="mter"></svg><svg class="mgrid mreachs" id="mreach"></svg><svg class="mpath" id="mpath"></svg><div id="mtoks"></div></div><div class="mempty" id="mempty" hidden></div><div class="mtools" id="mtools"></div><div class="mzoom"><button class="btn sm" data-mz="out" aria-label="Zoom out">−</button><button class="btn sm" data-mz="fit">Fit</button><button class="btn sm" data-mz="in" aria-label="Zoom in">+</button></div><div class="mmeas" id="mmeas" hidden></div></div><aside class="mside box" id="mside"></aside></div></div>`}
 function mapMount(){mapTop();mapSide();mapDraw();if(!MAP.loaded||mode==='local')mapFetch(true).then(ch=>{if(ch||mode==='local'){mapTop();mapSide();mapDraw()}});mBind()}
 function mapRefresh(){if(!$('#mview'))return false;mapTop();if(!busy()&&!MDR)mapSide();mapDraw();return true}
 function mapTop(){const el=$('#mtop');if(!el)return;const m=MAP.map,cur=(DMS.cbt||[])[DMS.turn||0],nm=cur?(cur.k==='pc'?chars[cur.cid]?.name:cur.n):'';
@@ -1097,8 +1097,8 @@ function mapDraw(){const st=$('#mstage');if(!st)return;const m=MAP.map,emp=$('#m
  const g=$('#mgrid');g.setAttribute('viewBox',`0 0 ${W} ${H}`);g.setAttribute('width',W);g.setAttribute('height',H);
  g.innerHTML=m.grid?`<defs><pattern id="mgp" x="${m.ox||0}" y="${m.oy||0}" width="${m.cell}" height="${m.cell}" patternUnits="userSpaceOnUse"><path d="M ${m.cell} 0 L 0 0 0 ${m.cell}" fill="none" stroke="${esc(m.gc||'#000')}" stroke-opacity="${m.ga??.28}" stroke-width="${Math.max(1,m.cell/50)}"/></pattern></defs><rect x="${m.ox||0}" y="${m.oy||0}" width="${mCols(m)*m.cell}" height="${mRows(m)*m.cell}" fill="url(#mgp)"/>`:'';
  if(MV.fitFor!==m.id+':'+W+'x'+H){MV.fitFor=m.id+':'+W+'x'+H;mFit()}else mApplyView();
- mDrawTer();mTools();mToks();mReach()}
-function mTools(){const el=$('#mtools');if(!el)return;const b=(k,l,t)=>`<button class="btn sm${MTOOL===k?' on':''}" data-mtool="${k}" title="${t}" aria-pressed="${MTOOL===k}">${l}</button>`;el.innerHTML=b('ruler','📏 Measure','Measure a straight line between two squares (M)')+(isDM()?b('wall','🧱 Walls','Paint walls: paths go around them')+b('diff','🌿 Difficult','Paint difficult terrain: each square costs 10 ft')+b('erase','Erase','Erase walls and difficult terrain'):'')+(MTOOL?`<span class="mtip">${MTOOL==='ruler'?'Drag from one square to another':'Click or drag over squares'} · Esc to stop</span>`:'')}
+ mDrawTer();mDrawHl();mTools();mToks();mReach()}
+function mTools(){const el=$('#mtools');if(!el)return;const b=(k,l,t)=>`<button class="btn sm${MTOOL===k?' on':''}" data-mtool="${k}" title="${t}" aria-pressed="${MTOOL===k}">${l}</button>`;el.innerHTML=b('ruler','📏 Measure','Measure a straight line between two squares (M)')+(isDM()?b('wall','🧱 Walls','Paint walls: paths go around them')+b('diff','🌿 Difficult','Paint difficult terrain: each square costs 10 ft')+b('hl','🖍 Highlight','Highlight squares for everyone to see')+b('erase','Erase','Erase walls, difficult terrain and highlights'):'')+(MTOOL==='hl'?`<span class="mhlc">${['#ffd54a','#ff5a5a','#4fc3f7','#7ee07e','#c77dff','#ffffff'].map(c=>`<button class="tkc${MHLC===c?' on':''}" data-hlc="${c}" style="background:${c}" aria-label="Highlight color ${c}"></button>`).join('')}<label class="mop">Opacity <input type="range" min="0.1" max="0.9" step="0.05" data-mp="hla" value="${MAP.map?.hla??.45}"></label><button class="btn sm" data-mp="hlclear">Clear all</button></span>`:'')+(MTOOL?`<span class="mtip">${MTOOL==='ruler'?'Drag from one square to another':'Click or drag over squares'} · Esc to stop</span>`:'')}
 function mToks(){const box=$('#mtoks'),m=MAP.map;if(!box||!m)return;const seen=new Set(),tk=mTurnKey();
  m.toks.forEach(t=>{if(t.k==='pc'&&!chars[t.cid])return;seen.add(t.id);const st=mStyle(t),sz=+t.sz||1,px=m.cell*sz,hp=mHp(t),dm=isDM();
   let el=box.querySelector(`[data-tk="${t.id}"]`);if(!el){el=document.createElement('div');el.dataset.tk=t.id;box.appendChild(el)}
@@ -1144,6 +1144,7 @@ function mRuler(a,b){const svg=$('#mpath'),m=MAP.map,meas=$('#mmeas');if(!svg)re
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
  svg.innerHTML=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="ruler" stroke-width="${Math.max(3,c/16)}"/><circle cx="${x1}" cy="${y1}" r="${c/8}" class="ruler"/><circle cx="${x2}" cy="${y2}" r="${c/8}" class="ruler"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2-c/4}" class="rtxt" font-size="${Math.max(14,c/2.6)}">${sq*5} ft</text>`;
  meas.hidden=false;meas.className='mmeas';meas.innerHTML=`<b>${sq*5} ft</b> · ${sq} square${sq===1?'':'s'} in a straight line`}
+let MHLC='#ffd54a',MSAVEHL=null;function mDrawHl(){const svg=$('#mhl'),m=MAP.map;if(!svg)return;svg.innerHTML='';if(!m||!m.hl)return;const c=m.cell,W=mW(m),H=mH(m);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);svg.innerHTML=`<g opacity="${m.hla??.45}">${Object.entries(m.hl).map(([k,col])=>{const[x,y]=k.split(',').map(Number);return`<rect x="${(m.ox||0)+x*c}" y="${(m.oy||0)+y*c}" width="${c}" height="${c}" fill="${esc(col)}"/>`}).join('')}</g>`}
 function mDrawTer(){const svg=$('#mter'),m=MAP.map;if(!svg)return;svg.innerHTML='';if(!m)return;const showW=isDM()||m.terShow,T=mTer(m),c=m.cell,W=mW(m),H=mH(m),r=(k,cls)=>{const[x,y]=k.split(',').map(Number);return`<rect x="${(m.ox||0)+x*c}" y="${(m.oy||0)+y*c}" width="${c}" height="${c}" class="${cls}"/>`};
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
  svg.innerHTML=`<defs><pattern id="mhatch" width="${c/4}" height="${c/4}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${c/4}" stroke="rgba(200,30,30,.8)" stroke-width="${Math.max(2,c/18)}"/></pattern><pattern id="mdots" width="${c/3}" height="${c/3}" patternUnits="userSpaceOnUse"><circle cx="${c/6}" cy="${c/6}" r="${Math.max(1.5,c/22)}" fill="rgba(230,160,20,.9)"/></pattern></defs>${[...T.d].map(k=>r(k,'tdiff')).join('')}${showW?[...T.w].map(k=>r(k,'twall')).join(''):''}`}
@@ -1154,7 +1155,7 @@ function mFit(){const v=$('#mview'),m=MAP.map;if(!v||!m)return;const W=mW(m),H=m
 function mZoomAt(f,cx,cy){const v=$('#mview').getBoundingClientRect();cx??=v.width/2;cy??=v.height/2;const z=Math.max(.05,Math.min(4,MV.z*f));MV.px=cx-(cx-MV.px)*z/MV.z;MV.py=cy-(cy-MV.py)*z/MV.z;MV.z=z;mApplyView()}
 function mCellAt(e,sz){const m=MAP.map,v=$('#mview').getBoundingClientRect(),sx=(e.clientX-v.left-MV.px)/MV.z,sy=(e.clientY-v.top-MV.py)/MV.z,n=Math.max(1,sz||1);
  return{x:Math.max(0,Math.min(mCols(m)-n,Math.round((sx-(m.ox||0))/m.cell-n/2))),y:Math.max(0,Math.min(mRows(m)-n,Math.round((sy-(m.oy||0))/m.cell-n/2)))}}
-function mPaint(e){const m=MAP.map,c=mCellAt(e,1),k=mKey(c.x,c.y);m.walls??=[];m.diff??=[];m.walls=m.walls.filter(x=>x!==k);m.diff=m.diff.filter(x=>x!==k);if(MTOOL==='wall')m.walls.push(k);if(MTOOL==='diff')m.diff.push(k);MPF=null;mDrawTer()}
+function mPaint(e){const m=MAP.map,c=mCellAt(e,1),k=mKey(c.x,c.y);if(MTOOL==='hl'||MTOOL==='erase'){m.hl??={};if(MTOOL==='hl')m.hl[k]=MHLC;else delete m.hl[k];mDrawHl();if(MTOOL==='hl')return}m.walls??=[];m.diff??=[];m.walls=m.walls.filter(x=>x!==k);m.diff=m.diff.filter(x=>x!==k);if(MTOOL==='wall')m.walls.push(k);if(MTOOL==='diff')m.diff.push(k);MPF=null;mDrawTer()}
 let mBound=false;
 function mBind(){if(mBound)return;mBound=true;
  document.addEventListener('pointerdown',e=>{const v=e.target.closest('#mview');if(!v||e.button>0||e.target.closest('.mzoom,.mtools'))return;const m=MAP.map;if(!m)return;
@@ -1225,8 +1226,9 @@ function mapSide(){const el=$('#mside');if(!el)return;const m=MAP.map,dm=isDM(),
  el.innerHTML=h}
 
 /* ---------- actions ---------- */
-async function mClick(e){const b=e.target.closest('[data-mp],[data-mz],[data-mtool]');if(!b||!$('#mview')||b.tagName==='SELECT'||b.tagName==='INPUT')return;const d=b.dataset,m=MAP.map;
+async function mClick(e){const b=e.target.closest('[data-mp],[data-mz],[data-mtool],[data-hlc]');if(!b||!$('#mview')||b.tagName==='SELECT'||b.tagName==='INPUT')return;const d=b.dataset,m=MAP.map;
  if(d.mz){if(d.mz==='fit')mFit();else mZoomAt(d.mz==='in'?1.25:.8);return}
+ if(d.hlc){MHLC=d.hlc;mTools();return}
  if(d.mtool){MTOOL=MTOOL===d.mtool?'':d.mtool;MRULE=null;mRuler(null);MHOV=null;mTools();mReach();return}
  if(d.mp==='next'){dmClick({dataset:{dm:'next'}});mapTop();mToks();mReach();return}
  if(d.mp==='sel'){MSEL=MSEL===d.id?null:d.id;mToks();mReach();mapSide();return}
@@ -1239,6 +1241,7 @@ async function mClick(e){const b=e.target.closest('[data-mp],[data-mz],[data-mto
  if(d.mp==='noimg'){m.img=0;m.iw=m.ih=0;m.cell=70;m.ox=m.oy=0;MV.fitFor='';mapPersist();mapSide();mapDraw();return}
  if(d.mp==='hide'){const t=m.toks.find(x=>x.id===d.id);t.hid=t.hid?0:1;mapPersist();mToks();mapSide();return}
  if(d.mp==='rm'){m.toks=m.toks.filter(x=>x.id!==d.id);if(MSEL===d.id)MSEL=null;mapPersist();mToks();mReach();mapSide();return}
+ if(d.mp==='hlclear'){if(m.hl&&Object.keys(m.hl).length&&confirm('Clear every highlight on this map?')){m.hl={};mDrawHl();mapPersist()}return}
  if(d.mp==='undo'){mUndo(MSEL);return}
  if(d.mp==='dmg'||d.mp==='heal'){mHpChange(MSEL,d.mp==='dmg'?-1:1);return}
  if(d.mp==='setmax'){const t=m.toks.find(x=>x.id===MSEL),v=parseInt($('#mmax')?.value)||0;if(t&&v>0){t.max=v;t.hp=v;mapPersist();mToks();mapSide()}return}
@@ -1267,6 +1270,7 @@ function mChange(e){const t=e.target,d=t.dataset;if(!d.mp||!$('#mview'))return;c
  if(d.mp==='grid'||d.mp==='lock'||d.mp==='terShow'){m[d.mp]=t.checked?1:0;mapPersist();mapDraw();return}
  if(['cell','ox','oy','ga','gc'].includes(d.mp)){mapPersist();mapSide()}}
 function mInput(e){const t=e.target,d=t.dataset;if(!d.mp||!$('#mview'))return;const m=MAP.map;if(!m)return;
+ if(d.mp==='hla'){m.hla=+t.value;mDrawHl();clearTimeout(MSAVEHL);MSAVEHL=setTimeout(()=>mapPersist(),500);return}
  if(['cell','ox','oy','ga'].includes(d.mp)){m[d.mp]=+t.value;const lab=t.closest('label')?.querySelector('span');if(lab&&d.mp==='cell')lab.innerHTML=`Square size (fine-tune) · <b>${Math.round(m.cell*10)/10}px</b>`;if(lab&&d.mp==='ox')lab.textContent=`Shift grid sideways · ${Math.round(m.ox)}px`;if(lab&&d.mp==='oy')lab.textContent=`Shift grid up/down · ${Math.round(m.oy)}px`;mapDraw();return}
  if(d.mp==='gc'){m.gc=t.value;mapDraw()}}
 function mUploadMap(f){const m=MAP.map,r=new FileReader();toast('Preparing the map picture…');r.onload=()=>{const im=new Image();im.onload=async()=>{let w=Math.min(3000,im.width),q=.85,data='';

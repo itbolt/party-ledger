@@ -574,3 +574,6 @@ textarea.grow.tall{min-height:88px}
 .tk.walk{transition:left .12s linear,top .12s linear}
 .mmeas{top:auto;bottom:56px}
 .mreachs .rbox{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.6);stroke-width:2;stroke-dasharray:10 7}
+.mhlc{display:inline-flex;gap:5px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:3px 8px}
+.mhlc .tkc{width:20px;height:20px}.mop{display:inline-flex;align-items:center;gap:4px;font-size:13px}.mop input{width:90px}
+#mhl{pointer-events:none}
