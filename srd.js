@@ -50,7 +50,7 @@ const classes=[
  res:[{n:'Eldritch Invocations known',t:'Other',r:'Other',e:'Number of invocations you can know',by:R('1,3,3,3,5,5,6,6,7,7,7,8,8,8,9,9,9,10,10,10')}],
  feats:'1 Eldritch Invocations: Learn invocations such as Agonizing Blast or Pact of the Blade.|1 Pact Magic: Cast Warlock spells with Charisma; all slots are your highest level and recharge on a Short Rest.|2 Magical Cunning: Recover half your Pact Magic slots with a 1-minute rite, once per Long Rest.|9 Contact Patron: Contact Other Plane always prepared; cast once free per Long Rest.|11 Mystic Arcanum (6th): Cast one 6th-level spell once per Long Rest.|13 Mystic Arcanum (7th): Cast one 7th-level spell once per Long Rest.|15 Mystic Arcanum (8th): Cast one 8th-level spell once per Long Rest.|17 Mystic Arcanum (9th): Cast one 9th-level spell once per Long Rest.|20 Eldritch Master: Magical Cunning restores all Pact Magic slots.',
  subs:[{name:'Fiend Patron',feats:'3 Dark One’s Blessing: Gain temp HP (Cha + Warlock level) when you reduce an enemy to 0 HP.|3 Fiend Spells: Always prepared fiendish spells (Burning Hands, Command, Scorching Ray and more).|6 Dark One’s Own Luck: Add 1d10 to an ability check or save.|10 Fiendish Resilience: Choose a damage type to resist after each rest.|14 Hurl Through Hell: On a hit, send the target through the Lower Planes for 8d10 psychic.'}]},
-{name:'Wizard',hd:6,prim:'Intelligence',saves:['int','wis'],skills:{n:2,from:['Arcana','History','Insight','Investigation','Medicine','Nature','Religion']},armor:'None',weapons:'Simple weapons',wp:['simple'],tools:'',caster:'full',sa:'int',cantrips:FULLC(3,4,5),prepared:R('4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25'),subLv:3,asi:[4,8,12,16,19],
+{name:'Wizard',expertise:{2:1},hd:6,prim:'Intelligence',saves:['int','wis'],skills:{n:2,from:['Arcana','History','Insight','Investigation','Medicine','Nature','Religion']},armor:'None',weapons:'Simple weapons',wp:['simple'],tools:'',caster:'full',sa:'int',cantrips:FULLC(3,4,5),prepared:R('4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25'),subLv:3,asi:[4,8,12,16,19],
  res:[{n:'Arcane Recovery',t:'Other',r:'Long Rest',e:'On a Short Rest, recover slots totaling half your Wizard level (rounded up)',by:R('1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1')}],
  feats:'1 Spellcasting: Cast Wizard spells with Intelligence from your spellbook.|1 Ritual Adept: Cast ritual spells from your spellbook without preparing them.|1 Arcane Recovery: Recover spell slots on a Short Rest once per day.|2 Scholar: Expertise in Arcana, History, Investigation, Medicine, Nature or Religion.|5 Memorize Spell: Swap one prepared spell on a Short Rest.|18 Spell Mastery: Cast a chosen 1st- and 2nd-level spell at will.|20 Signature Spells: Two 3rd-level spells always prepared; cast each once free per Short Rest.',
  subs:[{name:'Evoker',feats:'3 Evocation Savant: Add two Evocation spells to your spellbook free; one more each spell level.|3 Potent Cantrip: Damaging cantrips deal half damage on a miss or successful save.|6 Sculpt Spells: Protect chosen creatures from your Evocation spells.|10 Empowered Evocation: Add Int to one damage roll of Evocation spells.|14 Overchannel: Deal maximum damage with a 1st–5th level spell.'}]}];
@@ -716,5 +716,94 @@ FEATDEF.push(
 {n:'Boon of the Furious Storm',d:'Epic boon: lightning and thunder lash attackers and empower your strikes (verify).',ab:ALLAB,epic:1},
 {n:'Boon of the Soul Drinker',d:'Epic boon: draw life from creatures you defeat to heal and regain resources (verify).',ab:ALLAB,epic:1});
 
-return{classes,species,backgrounds,spells,armor,weapons,FULL,PACT,feats,FEATDEF,MASTERYDEF,MASTERYCOUNT,PACKS,items,monsters,CRXP,XPB,conditions};
+/* ---- what's inside packs, kits and tools (own short descriptions) ---- */
+const GP=(cost,w,items,d)=>({k:'pack',cost,w,items,d}),GT=(cost,w,ab,d,items,craft)=>({k:'tool',cost,w,ab,d,items,craft});
+const GEAR={
+'Burglar’s Pack':GP(16,42,['Backpack','Ball Bearings (bag of 1,000)','Bell','Candle ×10','Crowbar','Hooded Lantern','Oil (flask) ×7','Rations (1 day) ×5','Rope (50 ft.)','Tinderbox','Waterskin'],'For breaking in quietly and seeing in the dark.'),
+'Diplomat’s Pack':GP(39,39,['Chest','Fine Clothes','Ink (1-ounce bottle)','Ink Pen ×5','Lamp','Map or Scroll Case ×2','Oil (flask) ×4','Paper (sheet) ×5','Perfume','Sealing Wax','Soap'],'For looking respectable and writing letters at court.'),
+'Dungeoneer’s Pack':GP(12,55,['Backpack','Caltrops (bag of 20)','Crowbar','Oil (flask) ×2','Rations (1 day) ×10','Rope (50 ft.)','Tinderbox','Torch ×10','Waterskin'],'For crawling through tunnels and ruins.'),
+'Entertainer’s Pack':GP(40,58,['Backpack','Bedroll','Bell','Bullseye Lantern','Costume ×3','Mirror','Oil (flask) ×8','Rations (1 day) ×9','Tinderbox','Waterskin'],'For a traveling performer: costumes, a mirror and light to perform by.'),
+'Explorer’s Pack':GP(10,55,['Backpack','Bedroll','Oil (flask) ×2','Rations (1 day) ×10','Rope (50 ft.)','Tinderbox','Torch ×10','Waterskin'],'The all-purpose kit for long trips outdoors.'),
+'Priest’s Pack':GP(33,29,['Backpack','Blanket','Holy Water (flask)','Lamp','Rations (1 day) ×7','Robe','Tinderbox'],'For a traveling cleric or pilgrim.'),
+'Scholar’s Pack':GP(40,22,['Backpack','Book','Ink (1-ounce bottle)','Ink Pen','Lamp','Oil (flask) ×10','Parchment (sheet) ×10','Tinderbox'],'For study and note-taking on the road.'),
+'Herbalism Kit':GT(5,3,'Intelligence','Identify plants, gather herbs and make remedies. Helps with Arcana, Investigation, Medicine, Nature and Survival checks about plants.',['Clippers','Mortar and pestle','Pouches and vials'],['Antitoxin','Candle','Healer’s Kit','Potion of Healing']),
+'Healer’s Kit':{k:'kit',cost:5,w:3,d:'Bandages, salves and splints with 10 uses. As a Utilize action, spend a use to stabilize a creature at 0 HP without a Wisdom (Medicine) check.',items:['Bandages','Salves','Splints']},
+'Thieves’ Tools':GT(25,1,'Dexterity','Pick locks and disarm traps.',['Small file','Lock picks','Small mirror on a handle','Narrow scissors','Pliers']),
+'Disguise Kit':GT(25,3,'Charisma','Apply makeup and props to change your look.',['Cosmetics','Hair dye','Small props','A few pieces of clothing'],['Costume']),
+'Forgery Kit':GT(15,5,'Dexterity','Copy handwriting, seals and official documents.',['Papers and parchments','Pens and inks','Seals and sealing wax','Gold and silver leaf']),
+'Poisoner’s Kit':GT(50,2,'Intelligence','Make and identify poisons, and handle them safely.',['Glass vials','Mortar and pestle','Chemicals','Glass stirring rod'],['Basic Poison']),
+'Navigator’s Tools':GT(25,2,'Wisdom','Plot a course, read the stars and avoid getting lost.',['Sextant','Compass','Calipers','Ruler','Parchment','Ink and quill']),
+'Alchemist’s Supplies':GT(50,8,'Intelligence','Identify and brew alchemical substances.',['Glass beakers','Metal frame for a beaker','Glass stirring rod','Mortar and pestle','Pouch of common reagents'],['Acid','Alchemist’s Fire','Component Pouch','Oil','Paper','Perfume']),
+'Brewer’s Supplies':GT(20,9,'Intelligence','Brew drinks and tell if a drink is drugged or poisoned.',['Large glass jug','Hops','Siphon','Several feet of tubing'],['Antitoxin']),
+'Calligrapher’s Supplies':GT(10,5,'Dexterity','Write beautifully and spot forged writing.',['Ink','Parchment sheets','Three calligraphy pens'],['Ink','Spell Scroll']),
+'Carpenter’s Tools':GT(8,6,'Strength','Build and repair wooden things.',['Saw','Hammer','Nails','Hatchet','Square','Ruler','Adze','Plane','Chisel'],['Club','Greatclub','Quarterstaff','Barricades','Chest','Ladder','Pole','Torch']),
+'Cartographer’s Tools':GT(15,6,'Wisdom','Draw and read maps.',['Quill','Ink','Parchment','Pair of compasses','Calipers','Ruler'],['Map']),
+'Cobbler’s Tools':GT(5,5,'Dexterity','Make and fix shoes and boots.',['Hammer','Awl','Knife','Shoe stand','Cutter','Spare leather','Thread'],['Climber’s Kit']),
+'Cook’s Utensils':GT(1,8,'Wisdom','Cook good meals that help a party recover.',['Metal pot','Knives','Forks','Stirring spoon','Ladle'],['Rations']),
+'Glassblower’s Tools':GT(30,5,'Intelligence','Shape glass.',['Blowpipe','Small marver','Blocks','Tweezers'],['Glass Bottle','Magnifying Glass','Spyglass','Vial']),
+'Jeweler’s Tools':GT(25,2,'Intelligence','Cut gems and judge their value.',['Small saw','Hammer','Files','Pliers','Tweezers'],['Arcane Focus','Holy Symbol']),
+'Leatherworker’s Tools':GT(5,5,'Dexterity','Work hides into leather goods.',['Knife','Small mallet','Edger','Hole punch','Thread','Leather scraps'],['Sling','Whip','Hide Armor','Leather Armor','Studded Leather Armor','Backpack','Crossbow Bolt Case','Map or Scroll Case','Parchment','Pouch','Quiver','Waterskin']),
+'Mason’s Tools':GT(10,8,'Strength','Work stone.',['Trowel','Hammer','Chisel','Brushes','Square'],['Block and Tackle']),
+'Painter’s Supplies':GT(10,5,'Wisdom','Paint pictures and signs.',['Easel','Canvas','Paints','Brushes','Charcoal sticks','Palette'],['Druidic Focus','Holy Symbol']),
+'Potter’s Tools':GT(10,3,'Intelligence','Shape and fire clay.',['Potter’s needles','Ribs','Scrapers','Knife','Calipers'],['Jug','Lamp']),
+'Smith’s Tools':GT(20,8,'Strength','Work metal: forge weapons, armor and tools.',['Hammers','Tongs','Charcoal','Rags','Whetstone'],['Most metal weapons and armor','Ball Bearings','Bucket','Caltrops','Chain','Crowbar','Grappling Hook','Iron Pot','Iron Spikes','Sling Bullets']),
+'Tinker’s Tools':GT(50,10,'Dexterity','Repair and build small gadgets.',['Hand tools','Thread','Needles','Whetstone','Scraps of cloth and leather','Small pot of glue'],['Musket','Pistol','Bell','Bullseye Lantern','Flask','Hooded Lantern','Hunting Trap','Lock','Manacles','Mirror','Shovel','Signal Whistle','Tinderbox']),
+'Weaver’s Tools':GT(1,5,'Dexterity','Spin thread and weave cloth.',['Thread','Needles','Scraps of cloth'],['Padded Armor','Basket','Bedroll','Blanket','Fine Clothes','Net','Robe','Rope','Sack','String','Tent','Traveler’s Clothes']),
+'Woodcarver’s Tools':GT(1,5,'Dexterity','Carve wood.',['Knife','Gouge','Small saw'],['Club','Greatclub','Quarterstaff','Ranged weapons (except pistol, musket and sling)','Arcane Focus','Arrows','Bolts','Druidic Focus','Ink Pen','Needles']),
+'Gaming Set':{k:'tool',cost:'1 SP or more',w:0,ab:'Wisdom',d:'Dice, cards, dragonchess or similar. Spot cheaters and win games.',items:['Dice, a deck of cards or game pieces']},
+'Musical Instrument':{k:'tool',cost:'2–35 GP',w:'1–10',ab:'Charisma',d:'Play music. A Bard can use it as a spellcasting focus.',items:['Bagpipes, drum, dulcimer, flute, horn, lute, lyre, pan flute, shawm or viol']},
+'Holy Symbol':{k:'focus',cost:'5 GP',w:'0–1',d:'A Cleric or Paladin spellcasting focus: an amulet, emblem or reliquary.'},
+'Druidic Focus':{k:'focus',cost:'1–10 GP',w:'0–4',d:'A Druid or Ranger spellcasting focus: mistletoe, a wooden staff, a yew wand or similar.'},
+'Arcane Focus':{k:'focus',cost:'5–20 GP',w:'0–4',d:'A Sorcerer, Warlock or Wizard spellcasting focus: a crystal, orb, rod, staff or wand.'},
+'Component Pouch':{k:'focus',cost:'25 GP',w:2,d:'A belt pouch holding the free material components spells need. Works in place of a focus for any caster.'},
+'Spellbook':{k:'focus',cost:'50 GP',w:3,d:'A Wizard’s 100 pages of spells. Copying a found spell costs 2 hours and 50 GP per spell level.'},
+'Quiver':{k:'gear',cost:'1 GP',w:1,d:'Holds up to 20 arrows.'},
+'Climber’s Kit':{k:'kit',cost:'25 GP',w:12,d:'Pitons, boot tips, gloves and a harness. Anchor yourself so you can’t fall more than 25 ft. from where you anchored.',items:['Pitons','Boot tips','Gloves','Harness']},
+};
+
+/* ---- level-based choices inside classes (own short descriptions) ---- */
+const FSTYLE=[['Archery','+2 to attack rolls with ranged weapons.'],['Blind Fighting','Blindsight out to 10 ft.'],['Defense','+1 AC while you wear armor.'],['Dueling','+2 damage when you wield a melee weapon in one hand and no other weapon.'],['Great Weapon Fighting','With a two-handed or versatile melee weapon held in two hands, treat 1s and 2s on damage dice as 3s.'],['Interception','Reaction: when a creature you see hits an ally within 5 ft., cut the damage by 1d10 + your Proficiency Bonus (needs a shield or a weapon).'],['Protection','Reaction with a shield: give an attack against an ally within 5 ft. Disadvantage.'],['Thrown Weapon Fighting','+2 damage with thrown weapons, and you draw them as part of the attack.'],['Two-Weapon Fighting','Add your ability modifier to the damage of your extra Light-weapon attack.'],['Unarmed Fighting','Unarmed strikes deal 1d6 + Strength (1d8 with both hands free); a creature you grapple takes 1d4 at the start of your turn.']].map(([n,d])=>({n,d}));
+const INVOC=[
+ {n:'Armor of Shadows',lv:1,d:'Cast Mage Armor on yourself at will, without a spell slot.',fixed:['Mage Armor']},
+ {n:'Eldritch Mind',lv:1,d:'Advantage on Constitution saves to keep Concentration.'},
+ {n:'Pact of the Blade',lv:1,d:'Bonus Action: summon or bond a pact weapon. Use Charisma for its attacks and damage, and you’re proficient with it.'},
+ {n:'Pact of the Chain',lv:1,d:'Learn Find Familiar; your familiar can take a special form (imp, pseudodragon, quasit, sprite and others) and attack.',fixed:['Find Familiar']},
+ {n:'Pact of the Tome',lv:1,d:'A Book of Shadows: three cantrips from any class and two 1st-level ritual spells, always prepared.',sp:[{n:3,lv:0,list:'any'},{n:2,lv:1,list:'any',rit:1}]},
+ {n:'Agonizing Blast',lv:2,d:'Add your Charisma modifier to the damage of one damaging Warlock cantrip (usually Eldritch Blast).'},
+ {n:'Devil’s Sight',lv:2,d:'See normally in magical and normal darkness out to 120 ft.'},
+ {n:'Eldritch Spear',lv:2,d:'One damaging Warlock cantrip reaches much farther (30 ft. × Warlock level).'},
+ {n:'Fiendish Vigor',lv:2,d:'Cast False Life on yourself without a spell slot; you take the maximum temporary HP.',fixed:['False Life']},
+ {n:'Lessons of the First Ones',lv:2,d:'Gain an Origin feat of your choice.'},
+ {n:'Mask of Many Faces',lv:2,d:'Cast Disguise Self at will, without a spell slot.',fixed:['Disguise Self']},
+ {n:'Misty Visions',lv:2,d:'Cast Silent Image at will, without a spell slot.',fixed:['Silent Image']},
+ {n:'Otherworldly Leap',lv:2,d:'Cast Jump on yourself at will, without a spell slot.',fixed:['Jump']},
+ {n:'Repelling Blast',lv:2,d:'When one of your damaging Warlock cantrips hits, push a Large or smaller target up to 10 ft.'},
+ {n:'Ascendant Step',lv:5,d:'Cast Levitate on yourself at will, without a spell slot.',fixed:['Levitate']},
+ {n:'Eldritch Smite',lv:5,req:'Pact of the Blade',d:'Spend a Pact Magic slot when your pact weapon hits for extra force damage and knock the target Prone.'},
+ {n:'Gaze of Two Minds',lv:5,d:'Bonus Action: perceive through a willing creature’s senses and cast spells from its space.'},
+ {n:'Gift of the Depths',lv:5,d:'Breathe underwater, gain a swim speed, and cast Water Breathing once per Long Rest without a slot.',fixed:['Water Breathing']},
+ {n:'Investment of the Chain Master',lv:5,req:'Pact of the Chain',d:'Your familiar gains flying or swimming speed, can attack as a Bonus Action command, uses your save DC and can resist damage.'},
+ {n:'Master of Myriad Forms',lv:5,d:'Cast Alter Self at will, without a spell slot.',fixed:['Alter Self']},
+ {n:'One with Shadows',lv:5,d:'In dim light or darkness, cast Invisibility on yourself without a slot.',fixed:['Invisibility']},
+ {n:'Thirsting Blade',lv:5,req:'Pact of the Blade',d:'Attack twice with your pact weapon when you take the Attack action.'},
+ {n:'Whispers of the Grave',lv:7,d:'Cast Speak with Dead at will, without a spell slot.',fixed:['Speak with Dead']},
+ {n:'Gift of the Protectors',lv:9,req:'Pact of the Tome',d:'Creatures who write their names in your Book of Shadows drop to 1 HP instead of 0, once each per Long Rest.'},
+ {n:'Lifedrinker',lv:9,req:'Pact of the Blade',d:'Once per turn, your pact weapon deals extra necrotic, psychic or radiant damage, and you can spend a Hit Die to heal.'},
+ {n:'Visions of Distant Realms',lv:9,d:'Cast Arcane Eye at will, without a spell slot.',fixed:['Arcane Eye']},
+ {n:'Devouring Blade',lv:12,req:'Thirsting Blade',d:'Thirsting Blade lets you attack three times.'},
+ {n:'Witch Sight',lv:15,d:'Truesight out to 30 ft.'}];
+const META=[['Careful Spell',1,'Chosen creatures automatically succeed on the spell’s save and take no damage from it.'],['Distant Spell',1,'Double the range, or make a Touch spell reach 30 ft.'],['Empowered Spell',1,'Reroll some damage dice (up to your Charisma modifier).'],['Extended Spell',1,'Double the duration (up to 24 hours), and Advantage on saves to keep its Concentration.'],['Heightened Spell',2,'One target has Disadvantage on its first save against the spell.'],['Quickened Spell',2,'Cast a 1-action spell as a Bonus Action (not if you already cast a leveled spell this turn).'],['Seeking Spell',1,'Reroll a missed spell attack roll.'],['Subtle Spell',1,'Cast with no Verbal, Somatic or non-costly Material components.'],['Transmuted Spell',1,'Change the damage type to acid, cold, fire, lightning, poison or thunder.'],['Twinned Spell',1,'Add one more target to a spell that targets only one creature (by upcasting it one level).']].map(([n,c,d])=>({n,d:`${c} Sorcery Point${c>1?'s':''}: ${d}`}));
+const BCURSE=['Curse of the Anxious|Its Wisdom (Intimidation) checks against it have Advantage, and it has Disadvantage on Wisdom saves (amplified).','Curse of Binding|Strength save or its speed drops to 0 and it can’t use reactions.','Curse of Bloated Agony|Disadvantage on Str and Dex checks; it takes damage when it takes actions.','Curse of Corrosion|Poisoned and takes ongoing necrotic damage until it saves.','Curse of the Exposed|Reaction: when a creature takes weapon damage, it loses resistance to that damage until your next turn.','Curse of the Eyeless|Reaction: give a creature’s attack roll or ability check a penalty die.','Curse of the Fallen Puppet|Reaction: when a creature drops to 0 HP, it makes one last attack against a target you choose.','Curse of the Marked|Your weapon attacks against the marked creature deal extra rite damage and it can’t hide from you.','Curse of Mutual Suffering|When it damages you, it takes necrotic damage too.'].map(x=>{const[n,d]=x.split('|');return{n,d:d+' (verify)'}});
+const CLASSOPT={
+ Cleric:[{lv:1,key:'divine',n:'Divine Order',opts:[{n:'Protector',d:'Trained for battle: Heavy armor training and Martial weapon proficiency.',armor:'Heavy armor',weap:'Martial weapons',wp:'martial'},{n:'Thaumaturge',d:'One extra Cleric cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks.',can:1,skb:['Arcana','Religion']}]}],
+ Druid:[{lv:1,key:'primal',n:'Primal Order',opts:[{n:'Magician',d:'One extra Druid cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks.',can:1,skb:['Arcana','Nature']},{n:'Warden',d:'Trained for battle: Medium armor training and Martial weapon proficiency.',armor:'Medium armor',weap:'Martial weapons',wp:'martial'}]}],
+ Fighter:[{lv:1,key:'fs',n:'Fighting Style',opts:FSTYLE,fs:1}],
+ Paladin:[{lv:2,key:'fs',n:'Fighting Style',opts:[...FSTYLE,{n:'Blessed Warrior',d:'Learn two Cleric cantrips; Charisma is your spellcasting ability for them.',sp:[{n:2,lv:0,list:'Cleric'}]}],fs:1}],
+ Ranger:[{lv:2,key:'fs',n:'Fighting Style',opts:[...FSTYLE,{n:'Druidic Warrior',d:'Learn two Druid cantrips; Wisdom is your spellcasting ability for them.',sp:[{n:2,lv:0,list:'Druid'}]}],fs:1}],
+ Warlock:[{lv:1,key:'inv',n:'Eldritch Invocations',opts:INVOC,count:[1,3,3,3,5,5,6,6,7,7,7,8,8,8,9,9,9,10,10,10]}],
+ Sorcerer:[{lv:2,key:'meta',n:'Metamagic',opts:META,count:[0,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,6,6,6,6]}],
+ 'Blood Hunter':[{lv:1,key:'hemo',n:'Hemocraft ability',opts:[{n:'Intelligence',d:'Your blood curse saves and Hemocraft use Intelligence.',sa:'int'},{n:'Wisdom',d:'Your blood curse saves and Hemocraft use Wisdom.',sa:'wis'}]},{lv:1,key:'curse',n:'Blood Curses',opts:BCURSE,count:[1,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5]},{lv:2,key:'fs',n:'Fighting Style',opts:FSTYLE.filter(f=>['Archery','Defense','Dueling','Great Weapon Fighting','Two-Weapon Fighting'].includes(f.n)),fs:1}]};
+const RITUAL1=['Alarm','Ceremony','Comprehend Languages','Detect Magic','Detect Poison and Disease','Find Familiar','Identify','Illusory Script','Purify Food and Drink','Speak with Animals','Floating Disk','Tenser’s Floating Disk','Unseen Servant'];
+
+return{classes,species,backgrounds,spells,armor,weapons,FULL,PACT,feats,FEATDEF,MASTERYDEF,MASTERYCOUNT,PACKS,items,monsters,CRXP,XPB,conditions,GEAR,CLASSOPT,FSTYLE,RITUAL1};
 })();
