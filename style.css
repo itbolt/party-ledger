@@ -596,3 +596,5 @@ textarea.grow.tall{min-height:88px}
 .mtabs{display:flex;gap:4px;margin:4px 0 10px;border-bottom:1px solid var(--line)}
 .mtab{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--ink);cursor:pointer;margin-bottom:-1px}
 .mtab.on{background:var(--paper);font-weight:700;color:var(--red)}
+.cmdet{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}.cmdet summary{cursor:pointer;font-weight:600;font-size:14px}.cmdet .chips{margin-top:6px}
+.monl{margin-top:2px}.montr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.monn{margin-top:4px;font-style:italic;white-space:pre-wrap}
