@@ -1119,27 +1119,19 @@ let MTOOL='',MRULE=null,MHOV=null,MPF=null;
 const mKey=(x,y)=>x+','+y;
 function mTer(m){const v=(m.walls||[]).join(';')+'#'+(m.diff||[]).join(';');if(!m._ter||m._ter.raw!==v)Object.defineProperty(m,'_ter',{value:{v:String((m.walls||[]).length)+'|'+(m.diff||[]).length+'|'+v.length+'|'+[...v].reduce((h,ch)=>(h*31+ch.charCodeAt(0))|0,0),raw:v,w:new Set(m.walls||[]),d:new Set(m.diff||[])},writable:true,configurable:true,enumerable:false});return m._ter}
 const mSide=t=>t.k==='pc'?'pc':(t.side||'foe');
-function mPaths(t){const m=MAP.map,cols=mCols(m),rows=mRows(m),n=Math.max(1,Math.ceil(+t.sz||1)),T=mTer(m);
- const key=[t.id,t.x,t.y,n,cols,rows,T.v,m.toks.map(o=>o.id+':'+o.x+':'+o.y+':'+(o.sz||1)).join(';')].join('|');if(MPF&&MPF.key===key)return MPF;
- const occ=new Map();m.toks.forEach(o=>{if(o.id===t.id||(o.k==='pc'&&!chars[o.cid]))return;const k=Math.max(1,Math.ceil(+o.sz||1)),ally=mSide(o)===mSide(t),dz=Math.abs(Math.log2(Math.max(.5,+o.sz||1))-Math.log2(Math.max(.5,+t.sz||1))),down=(mHp(o)?.max>0&&mHp(o).hp<=0),pass=ally||down||(+o.sz||1)<1||dz>=2;for(let i=0;i<k;i++)for(let j=0;j<k;j++){const c=mKey(o.x+i,o.y+j);occ.set(c,{pass:occ.has(c)?occ.get(c).pass&&pass:pass})}});
- const foot=(x,y,f)=>{for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(f(x+i,y+j))return true;return false};
- const inB=(x,y)=>x>=0&&y>=0&&x+n<=cols&&y+n<=rows,wall=(x,y)=>foot(x,y,(a,b)=>T.w.has(mKey(a,b))),block=(x,y)=>foot(x,y,(a,b)=>{const o=occ.get(mKey(a,b));return o&&!o.pass}),rough=(x,y)=>foot(x,y,(a,b)=>T.d.has(mKey(a,b))||occ.has(mKey(a,b)));
- const N=cols*rows,dist=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),idx=(x,y)=>y*cols+x;dist[idx(t.x,t.y)]=0;
- const heap=[[0,t.x,t.y]],push=v=>{heap.push(v);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}},pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let s=i;if(l<heap.length&&heap[l][0]<heap[s][0])s=l;if(r<heap.length&&heap[r][0]<heap[s][0])s=r;if(s===i)break;[heap[s],heap[i]]=[heap[i],heap[s]];i=s}}return top};
- const D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
- while(heap.length){const[d,x,y]=pop();if(d>dist[idx(x,y)])continue;for(const[dx,dy]of D){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||wall(nx,ny)||block(nx,ny))continue;if(dx&&dy&&(wall(x+dx,y)||wall(x,y+dy)))continue;const nd=d+(rough(nx,ny)?10:5);if(nd<dist[idx(nx,ny)]){dist[idx(nx,ny)]=nd;prev[idx(nx,ny)]=idx(x,y);push([nd,nx,ny])}}}
- const endOk=(x,y)=>inB(x,y)&&!wall(x,y)&&!foot(x,y,(a,b)=>occ.has(mKey(a,b)));
- MPF={key,cols,dist,prev,idx,endOk,cost:(x,y)=>inB(x,y)?dist[idx(x,y)]:Infinity,path:(x,y)=>{const out=[];let i=idx(x,y);if(!isFinite(dist[i]))return null;while(i>=0&&i!==idx(t.x,t.y)){out.unshift({x:i%cols,y:Math.floor(i/cols)});i=prev[i]}return out}};return MPF}
-
-/* reach: every square the piece can still get to this turn (and with Dash) */
-function mReach(){const svg=$('#mreach'),m=MAP.map;if(!svg)return;svg.innerHTML='';const t=m&&m.toks.find(x=>x.id===(MDR?.id||MSEL));if(!t||!mCanMove(t)||MTOOL)return;
- const left=Math.max(0,mSpeed(t)-mUsed(t)),P=mPaths(MDR?{...t,x:MDR.start.x,y:MDR.start.y}:t),c=m.cell,n=Math.max(1,Math.ceil(+t.sz||1)),W=mW(m),H=mH(m),cols=mCols(m),rows=mRows(m);
- svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
- let a='',b='';const lim=mInCombat()?left*2:left*2;for(let y=0;y<=rows-n;y++)for(let x=0;x<=cols-n;x++){const d=P.cost(x,y);if(!isFinite(d)||d===0||d>lim||!P.endOk(x,y))continue;const r=`<rect x="${(m.ox||0)+x*c}" y="${(m.oy||0)+y*c}" width="${c}" height="${c}"/>`;if(d<=left)a+=r;else b+=r}
- svg.innerHTML=`<g class="rdash">${b}</g><g class="rmove">${a}</g>`}
+function mLine(t,from){const m=MAP.map,T=mTer(m),n=Math.max(1,Math.ceil(+t.sz||1)),f=from||{x:t.x,y:t.y},foot=(x,y,S)=>{for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(S.has(mKey(x+i,y+j)))return true;return false};
+ return{path:(x,y)=>mPathCells(f,{x,y}),cost:(x,y)=>mPathCells(f,{x,y}).reduce((a,p)=>a+(foot(p.x,p.y,T.d)?10:5),0),wall:(x,y)=>mPathCells(f,{x,y}).some(p=>foot(p.x,p.y,T.w)),endOk:()=>true}}
+function mPathCells(a,b){const out=[];let x=a.x,y=a.y;while(x!==b.x||y!==b.y){x+=Math.sign(b.x-x);y+=Math.sign(b.y-y);out.push({x,y})}return out}
+/* reach: squares still in range this turn */
+function mReach(){const box=$('#mreach'),m=MAP.map;if(!box)return;box.innerHTML='';const t=m&&m.toks.find(x=>x.id===(MDR?.id||MSEL));if(!t||!mCanMove(t)||MTOOL)return;
+ const left=Math.max(0,mSpeed(t)-mUsed(t)),r=Math.floor(left/5),sz=+t.sz||1,o=MDR?MDR.start:{x:t.x,y:t.y},c=m.cell,W=mW(m),H=mH(m);
+ const x0=Math.max(0,o.x-r),y0=Math.max(0,o.y-r),x1=Math.min(mCols(m)-Math.ceil(sz),o.x+r),y1=Math.min(mRows(m)-Math.ceil(sz),o.y+r);
+ box.setAttribute('viewBox',`0 0 ${W} ${H}`);box.setAttribute('width',W);box.setAttribute('height',H);
+ box.innerHTML=`<rect class="rbox" x="${(m.ox||0)+x0*c}" y="${(m.oy||0)+y0*c}" width="${(x1-x0+Math.max(1,sz))*c}" height="${(y1-y0+Math.max(1,sz))*c}" rx="6"/>`}
 function mShowPath(t,to,P){const svg=$('#mpath'),m=MAP.map,meas=$('#mmeas');if(!svg)return;if(!to||(to.x===t.x&&to.y===t.y&&!MDR)){svg.innerHTML='';meas.hidden=true;return}
  const W=mW(m),H=mH(m),n=Math.max(1,+t.sz||1),c=m.cell,half=c*n/2,cells=P.path(to.x,to.y),cost=P.cost(to.x,to.y),ok=P.endOk(to.x,to.y)||(to.x===P.sx&&to.y===P.sy),used=mUsed(t),spd=mSpeed(t),turn=mInCombat()&&mIsTurn(t);
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);const pt=p=>`${(m.ox||0)+p.x*c+half},${(m.oy||0)+p.y*c+half}`;
+ if(cells&&P.wall&&P.wall(to.x,to.y)){svg.innerHTML=`${cells.map(p=>`<rect x="${(m.ox||0)+p.x*c}" y="${(m.oy||0)+p.y*c}" width="${c*n}" height="${c*n}" class="over"/>`).join('')}`;meas.hidden=false;meas.className='mmeas over';meas.innerHTML='<b>A wall is in the way</b>';return}
  if(!cells||!ok){svg.innerHTML=`<rect x="${(m.ox||0)+to.x*c}" y="${(m.oy||0)+to.y*c}" width="${c*n}" height="${c*n}" class="nogo"/>`;meas.hidden=false;meas.className='mmeas over';meas.innerHTML=cells?'<b>That square is taken</b>':'<b>No way through</b> · walls or creatures block every path';return}
  const over=used+cost>spd,dash=used+cost<=spd*2,cls=over?(dash?'dash':'over'):'';
  svg.innerHTML=`${cells.map(p=>`<rect x="${(m.ox||0)+p.x*c}" y="${(m.oy||0)+p.y*c}" width="${c*n}" height="${c*n}" class="${cls}"/>`).join('')}<polyline points="${[{x:t.x,y:t.y},...cells].map(pt).join(' ')}" class="${cls}" stroke-width="${Math.max(3,c/14)}"/><circle cx="${pt(to).split(',')[0]}" cy="${pt(to).split(',')[1]}" r="${Math.max(5,c/9)}" class="${cls}"/>`;
@@ -1170,12 +1162,12 @@ function mBind(){if(mBound)return;mBound=true;
  document.addEventListener('pointermove',e=>{const m=MAP.map;
   if(MRULE&&e.pointerId===MRULE.pid){const c=mCellAt(e,1);if(c.x!==MRULE.b.x||c.y!==MRULE.b.y){MRULE.b=c;mRuler(MRULE.a,c)}return}
   if(MDR?.paint&&e.pointerId===MDR.pid){mPaint(e);return}
-  if(!MDR){/* hover preview, like a BG3 move cursor */if(!m||MTOOL||!e.target.closest?.('#mview'))return;const t=MSEL&&m.toks.find(x=>x.id===MSEL);if(!t||!mCanMove(t))return;const c=mCellAt(e,+t.sz||1),k=mKey(c.x,c.y);if(k===MHOV)return;MHOV=k;mShowPath(t,c,mPaths(t));return}
+  if(!MDR){/* hover preview, like a BG3 move cursor */if(!m||MTOOL||!e.target.closest?.('#mview'))return;const t=MSEL&&m.toks.find(x=>x.id===MSEL);if(!t||!mCanMove(t))return;const c=mCellAt(e,+t.sz||1),k=mKey(c.x,c.y);if(k===MHOV)return;MHOV=k;mShowPath(t,c,mLine(t));return}
   if(e.pointerId!==MDR.pid)return;const dx=e.clientX-MDR.sx,dy=e.clientY-MDR.sy;if(!MDR.moved&&Math.hypot(dx,dy)<5)return;
   if(!MDR.moved){MDR.moved=true;if(MDR.tok&&MDR.can){MSEL=MDR.id;const el=$(`[data-tk="${MDR.id}"]`);el?.classList.add('drag','sel');const gh=el?.cloneNode(true);if(gh){gh.classList.add('ghost');gh.classList.remove('drag','sel','turn');gh.removeAttribute('data-tk');gh.id='mghost';$('#mtoks').appendChild(gh)}mReach()}}
   if(MDR.tok&&MDR.can){const t=m.toks.find(x=>x.id===MDR.id),el=$(`[data-tk="${MDR.id}"]`),v=$('#mview').getBoundingClientRect(),sz=+t.sz||1;
    el.style.left=((e.clientX-v.left-MV.px)/MV.z-m.cell*Math.max(1,sz)/2)+'px';el.style.top=((e.clientY-v.top-MV.py)/MV.z-m.cell*Math.max(1,sz)/2)+'px';
-   const c=mCellAt(e,sz);if(!MDR.to||c.x!==MDR.to.x||c.y!==MDR.to.y){MDR.to=c;mShowPath(t,c.x===MDR.start.x&&c.y===MDR.start.y?null:c,mPaths(t))}}
+   const c=mCellAt(e,sz);if(!MDR.to||c.x!==MDR.to.x||c.y!==MDR.to.y){MDR.to=c;mShowPath(t,c.x===MDR.start.x&&c.y===MDR.start.y?null:c,mLine(t))}}
   else{MV.px=MDR.px+dx;MV.py=MDR.py+dy;mApplyView()}});
  const end=e=>{const m=MAP.map;if(MRULE&&e.pointerId===MRULE.pid){MRULE.pid=null;return}
   if(!MDR||e.pointerId!==MDR.pid)return;const d=MDR;MDR=null;if(d.paint){mapPersist();mReach();return}$('#mghost')?.remove();
@@ -1189,8 +1181,8 @@ function mBind(){if(mBound)return;mBound=true;
   const t=MSEL&&MAP.map?.toks.find(x=>x.id===MSEL),k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(t&&k&&mCanMove(t)){e.preventDefault();const m=MAP.map,n=Math.ceil(+t.sz||1),to={x:Math.max(0,Math.min(mCols(m)-n,t.x+k[0])),y:Math.max(0,Math.min(mRows(m)-n,t.y+k[1]))};if(to.x!==t.x||to.y!==t.y)mCommit(t,to)}});
  document.addEventListener('toggle',e=>{if(e.target.classList?.contains('mdet'))MSIDE=e.target.open},true);document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mamt'&&MSEL){e.preventDefault();mHpChange(MSEL,e.shiftKey?1:-1)}});document.addEventListener('click',mClick);document.addEventListener('change',mChange);document.addEventListener('input',mInput);
  addEventListener('resize',()=>{if($('#mview')&&MAP.map){MV.fitFor='';mapDraw()}})}
-function mCommit(t,to){const P=mPaths(t),cost=P.cost(to.x,to.y),ok=P.endOk(to.x,to.y),cells=P.path(to.x,to.y);
- if((!isFinite(cost)||!ok)&&!isDM()){toast(ok?'No way through to there: walls or creatures block it.':'That square is taken.');mToks();mReach();return}
+function mCommit(t,to){const P=mLine(t),cost=P.cost(to.x,to.y),ok=true,cells=P.path(to.x,to.y);
+ if(P.wall(to.x,to.y)&&!isDM()){toast('A wall is in the way.');mToks();mReach();return}
  const dist=isFinite(cost)?cost:Math.max(Math.abs(to.x-t.x),Math.abs(to.y-t.y))*5,tk=mTurnKey();
  const el=$(`[data-tk="${t.id}"]`),m=MAP.map,sz=+t.sz||1,off=sz<1?m.cell*(1-sz)/2:0;
  if(el&&cells&&cells.length>1&&!MDR){el.classList.add('walk');cells.forEach((p,i)=>setTimeout(()=>{el.style.left=((m.ox||0)+p.x*m.cell+off)+'px';el.style.top=((m.oy||0)+p.y*m.cell+off)+'px';if(i===cells.length-1)setTimeout(()=>el.classList.remove('walk'),160)},i*120))}
