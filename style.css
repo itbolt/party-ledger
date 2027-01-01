@@ -613,3 +613,9 @@ textarea.grow.tall{min-height:88px}
 @keyframes pxidle{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(-3px) scale(1,1.03)}50%{transform:translateY(-5px) scale(.98,1.04)}75%{transform:translateY(-2px) scale(1.02,.98)}}
 @keyframes pxshadow{0%{transform:scaleX(1)}25%{transform:scaleX(.9)}50%{transform:scaleX(.8)}75%{transform:scaleX(.95)}}
 @media (prefers-reduced-motion:reduce){.pxspr,.pxsh{animation:none}}
+/* full picture viewer */
+#picm.pview{background:rgba(8,6,4,.86)}
+.pvbox{max-width:min(92vw,1100px);max-height:92vh;display:flex;flex-direction:column;gap:8px}
+.pvbox img{max-width:100%;max-height:calc(92vh - 60px);object-fit:contain;border-radius:8px;box-shadow:0 20px 60px #000a;background:#1b1712;min-width:200px;image-rendering:auto}
+.pvbar{display:flex;gap:10px;align-items:center;color:#f3e9d6;flex-wrap:wrap}.pvbar .note{color:#cbbfa8}
+.pvbar .btn{background:var(--paper);color:var(--ink);opacity:1}

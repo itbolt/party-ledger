@@ -157,7 +157,7 @@ function handle(req, who) {
       const id = String(req.id || ''), isMap = /^map:/.test(id);
       if (isMap) { if (!isDM) return { error: 'dm_only' }; }
       else {
-        const r = index().byId[id.replace(/:(bg|tok)$/, '')];
+        const r = index().byId[id.replace(/:(bg|tok|full)$/, '')];
         if (!r) return { error: 'not_found' };
         if (!isDM && r.owner !== who.name) return { error: 'not_yours' };
       }
@@ -259,6 +259,22 @@ function handle(req, who) {
       const key = newKey();
       tab('Players').appendRow([safe(name), key, req.role === 'dm' ? 'dm' : 'player']);
       return { ok: true, key: key, v: bump() };
+    }
+    case 'delPlayer': {
+      // Remove a player and their key. Their characters stay (the DM can still edit them).
+      if (!isDM) return { error: 'dm_only' };
+      const sh = tab('Players'), rows = values(sh), name = String(req.name || '').toLowerCase();
+      if (name === String(who.name).toLowerCase()) return { error: 'self' };
+      let r = -1, dms = 0;
+      for (let i = 1; i < rows.length; i++) {
+        if (!rows[i][0]) continue;
+        if (String(rows[i][2] || '').toLowerCase() === 'dm') dms++;
+        if (String(rows[i][0]).toLowerCase() === name) r = i;
+      }
+      if (r < 0) return { error: 'not_found' };
+      if (String(rows[r][2] || '').toLowerCase() === 'dm' && dms <= 1) return { error: 'last_dm' };
+      sh.deleteRow(r + 1);
+      return { ok: true, v: bump() };
     }
     case 'setRole': {
       if (!isDM) return { error: 'dm_only' };
