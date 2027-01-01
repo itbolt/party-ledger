@@ -157,7 +157,7 @@ function handle(req, who) {
       const id = String(req.id || ''), isMap = /^map:/.test(id);
       if (isMap) { if (!isDM) return { error: 'dm_only' }; }
       else {
-        const r = index().byId[id.replace(/:(bg|tok|full)$/, '')];
+        const r = index().byId[id.replace(/:(bg|tok|full|px)$/, '')];
         if (!r) return { error: 'not_found' };
         if (!isDM && r.owner !== who.name) return { error: 'not_yours' };
       }
