@@ -220,7 +220,9 @@
           return { ok: true, v: String(S.v) };
         }
         case 'mapGet': {
-          const live = (S.live && S.live.id) || '', want = isDM && p.id ? String(p.id) : live;
+          const live = (S.live && S.live.id) || '';
+          let want = isDM && p.id ? String(p.id) : live;
+          if (isDM && !want) want = Object.keys(S.mapnames).sort(function (a, b) { return (S.mapnames[a].o || 0) - (S.mapnames[b].o || 0); })[0] || '';
           watchMoves(want); if (isDM) watchMap(want);
           const pings = pingsFor(want), ver = String(S.mv);
           if (p.since && String(p.since) === ver && String(p.had || '') === want) return { same: true, v: ver, pings: pings };
