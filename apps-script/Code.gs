@@ -199,7 +199,7 @@ function handle(req, who) {
       const P = PropertiesService.getScriptProperties(), now = Date.now();
       let L = []; try { L = JSON.parse(P.getProperty('mapPings') || '[]'); } catch (e) {}
       L = L.filter(function (p) { return now - p.t < 20000; }).slice(-15);
-      L.push({ id: String(now) + Math.floor(Math.random() * 1000), map: String(req.id || ''), x: Math.max(0, Math.round(+req.x || 0)), y: Math.max(0, Math.round(+req.y || 0)), by: who.name, c: String(req.c || '').slice(0, 9), t: now });
+      L.push({ id: String(now) + Math.floor(Math.random() * 1000), map: String(req.id || ''), x: Math.max(0, Math.round(+req.x || 0)), y: Math.max(0, Math.round(+req.y || 0)), by: who.name, c: String(req.c || '').slice(0, 9), t: now, kind: req.kind === 'emote' ? 'emote' : 'ping', tok: String(req.tok || '').slice(0, 40), e: Math.max(0, Math.min(9, Math.round(+req.e || 0))) });
       P.setProperty('mapPings', JSON.stringify(L));
       return { ok: true };
     }
@@ -209,7 +209,7 @@ function handle(req, who) {
       const all = readMaps(), old = all[m.id];
       if (old) (m.toks || []).forEach(function (t) {
         const o = (old.toks || []).filter(function (x) { return x.id === t.id; })[0];
-        if (o && (o.mt || 0) > (t.mt || 0)) { t.x = o.x; t.y = o.y; t.mt = o.mt; t.used = o.used; t.turn = o.turn; }
+        if (o && (o.mt || 0) > (t.mt || 0)) { t.x = o.x; t.y = o.y; t.mt = o.mt; t.used = o.used; t.turn = o.turn; t.face = o.face; }
       });
       writeMap(m);
       const P = PropertiesService.getScriptProperties();
@@ -241,6 +241,7 @@ function handle(req, who) {
       }
       t.x = Math.max(0, Math.round(+req.x || 0)); t.y = Math.max(0, Math.round(+req.y || 0));
       t.mt = Date.now(); t.used = Math.max(0, +req.used || 0); t.turn = String(req.turn || '');
+      if (['right', 'left', 'front', 'back'].indexOf(req.face) >= 0) t.face = req.face;
       writeMap(m);
       return { ok: true, v: mapBump(), mt: t.mt };
     }

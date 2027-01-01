@@ -627,3 +627,10 @@ textarea.grow.tall{min-height:88px}
 .pxwrap.sheet .pxsh{animation:none}
 .pxthumb{max-width:200px;object-fit:contain}
 @media (prefers-reduced-motion:reduce){.pxsheet{animation:none!important}}
+.memos{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap}.memob{font-size:18px;width:34px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer;padding:0}.memob:hover{transform:translateY(-2px)}
+.memo{position:absolute;width:0;height:0}
+.memo b{position:absolute;left:0;top:0;transform:translate(-50%,-110%);font-size:calc(var(--ps) * .62);background:#fff;border:2px solid #2a1d14;border-radius:14px;padding:2px 6px;line-height:1.1;box-shadow:0 3px 8px #0006;animation:memop 4.5s ease forwards}
+.memo b::after{content:"";position:absolute;left:50%;bottom:-7px;translate:-50% 0;border:6px solid transparent;border-top-color:#2a1d14;border-bottom:0}
+.memo span{position:absolute;left:0;top:calc(var(--ps) * -1.35);transform:translate(-50%,-100%);white-space:nowrap;font:600 calc(11px / var(--z,1)) system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+@keyframes memop{0%{transform:translate(-50%,-60%) scale(.3);opacity:0}8%{transform:translate(-50%,-115%) scale(1.15);opacity:1}14%{transform:translate(-50%,-110%) scale(1)}85%{opacity:1}100%{transform:translate(-50%,-140%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.memo b{animation:none}}
