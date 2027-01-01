@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules tests · Party Ledger</title>
+<style>
+ body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#1c1714;color:#efe4cf}
+ header{padding:18px 24px;border-bottom:1px solid #3a2f27;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+ h1{font:600 22px Georgia,serif;margin:0;letter-spacing:.02em}
+ .sum{font-weight:600}.pass{color:#8fd18a}.fail{color:#ff8a7a}
+ main{padding:8px 24px 40px;max-width:1100px}
+ h2{font:600 16px Georgia,serif;margin:22px 0 6px;color:#e2b26b}
+ .t{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #2c241e}.t b{min-width:34px}
+ .t .why{color:#ffb4a8;font-size:13px;margin-top:2px;white-space:pre-wrap}
+ button{font:inherit;background:#e2b26b;color:#1c1714;border:0;border-radius:6px;padding:6px 14px;cursor:pointer}
+ label{font-size:14px}
+ iframe{position:absolute;width:1200px;height:800px;left:-3000px;top:0;border:0}
+ a{color:#e2b26b}
+</style>
+</head>
+<body>
+<header><h1>Rules tests</h1><span class="sum" id="sum">Loading the site…</span><button id="again">Run again</button><label><input type="checkbox" id="onlyfail"> Show only failures</label><a href="./">Back to the ledger</a></header>
+<main id="out"><p>These build characters in a private, throwaway copy of the site. Nothing here touches your real characters.</p></main>
+<iframe id="app" title="Test copy of the site"></iframe>
+<script src="tests/rules.js"></script>
+<script>
+(function(){
+ const out=document.getElementById('out'),sum=document.getElementById('sum'),fr=document.getElementById('app');
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function run(){
+  sum.textContent='Loading the site…';sum.className='sum';window.__results=null;
+  fr.onload=()=>{const w=fr.contentWindow;let tries=0;(function wait(){if(w.__ledger&&w.__ledger.T&&w.SRD)go(w);else if(++tries<200)setTimeout(wait,50);else{sum.textContent='The site did not load in test mode';sum.className='sum fail';window.__results={error:'load'}}})()};
+  fr.src='index.html?test=1&t='+Date.now()+'#party';
+ }
+ function go(w){
+  const T=w.__ledger.T,list=window.RULE_TESTS(T,w.SRD),res=[];
+  for(const t of list){let err=null;try{t.fn()}catch(e){err=e&&e.message||String(e)}res.push({group:t.group,name:t.name,ok:!err,err})}
+  const f=res.filter(r=>!r.ok).length;window.__results={total:res.length,failed:f,results:res};
+  sum.textContent=f?`${f} of ${res.length} failed`:`All ${res.length} passed`;sum.className='sum '+(f?'fail':'pass');draw();
+ }
+ function draw(){const r=window.__results;if(!r||!r.results)return;const only=document.getElementById('onlyfail').checked,g={};
+  r.results.forEach(x=>{if(only&&x.ok)return;(g[x.group]=g[x.group]||[]).push(x)});
+  out.innerHTML=Object.keys(g).map(k=>`<h2>${esc(k)}</h2>`+g[k].map(x=>`<div class="t"><b class="${x.ok?'pass':'fail'}">${x.ok?'PASS':'FAIL'}</b><div>${esc(x.name)}${x.err?`<div class="why">${esc(x.err)}</div>`:''}</div></div>`).join('')).join('')||'<p class="pass">Nothing failed.</p>'}
+ document.getElementById('again').onclick=run;document.getElementById('onlyfail').onchange=draw;run();
+})();
+</script>
+</body>
+</html>

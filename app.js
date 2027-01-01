@@ -69,7 +69,8 @@ const $=s=>document.querySelector(s),view=$('#view'),sync=$('#sync');
 const gp=(o,p)=>p.split('.').reduce((x,k)=>x?.[k],o),sp=(o,p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((x,y)=>x[y]??=({}),o)[l]=v};
 const get=p=>gp(C,p),set=(p,v)=>sp(C,p,v);
 const LK='party-ledger-v1',BK='party-ledger-brew',DK='party-ledger-dm',timers={},writing={},again={},labels={},newOwner={};
-const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const TEST=/[?&]test=1\b/.test(location.search),MEM=new Map();
+const ls=TEST?{get:k=>MEM.has(k)?MEM.get(k):null,set:(k,v)=>{v==null?MEM.delete(k):MEM.set(k,String(v))}}:{get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const status=t=>{sync.textContent=t};
 const isDM=()=>mode==='local'||ME.role==='dm';
 const canChar=id=>!ro&&(isDM()||!owner[id]||owner[id]===ME.name);
@@ -77,7 +78,7 @@ const canLib=id=>!ro&&(isDM()||!id||!libOwner[id]||libOwner[id]===ME.name);
 function saveLocal(){ls.set(LK,JSON.stringify(chars));ls.set(BK,JSON.stringify(BREW));ls.set(DK,JSON.stringify(DMS))}
 async function gsApi(action,payload={}){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:KEY,...payload})});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 /* Firebase is used when it's configured (or switched on in this browser for testing); pictures always go through the Google Script. */
-const FB=window.LedgerFB&&(window.LEDGER_CONFIG?.fbOn||ls.get('ledger-fb')==='1')?window.LedgerFB:null;
+const FB=!TEST&&window.LedgerFB&&(window.LEDGER_CONFIG?.fbOn||ls.get('ledger-fb')==='1')?window.LedgerFB:null;
 if(FB){FB.gs=(a,p)=>gsApi(a,p||{});let t1=0,t2=0;FB.hook=k=>{if(k==='badkey'){mode='signin';KEY='';ls.set('ledger-key',null);render();return}
  if(k==='map'||k==='pings'){clearTimeout(t2);t2=setTimeout(async()=>{if(location.hash==='#map'&&mode==='sheets'&&!MDR&&await mapFetch()){mapTop();if(!busy())mapSide();mapDraw()}},25);return}
  clearTimeout(t1);t1=setTimeout(()=>syncNow(),25)}}
@@ -222,10 +223,11 @@ const STDA=[15,14,13,12,10,8],PBC={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
 const newW=()=>({step:0,name:'',player:'',species:'',spc:'',cls:'',level:1,sub:'',bg:'',bgMode:'21',bg2:'',bg1:'',method:'array',arr:{str:15,dex:14,con:13,int:12,wis:10,cha:8},buy:{str:8,dex:8,con:8,int:8,wis:8,cha:8},man:{str:10,dex:10,con:10,int:10,wis:10,cha:10},asi:{},clsSk:[],spSk:[],exp:[],can:[],spl:[],q:'',ql:'all',armor:'No armor',shield:false,weap:[],items:'',gold:0});
 const wCls=()=>fCls(W.cls),wSp=()=>fSp(W.species),wBg=()=>fBg(W.bg);
 const wBase=()=>W.method==='array'?W.arr:W.method==='buy'?W.buy:W.man;
-function wBonus(){const b={},bg=wBg();if(!bg||W.legacy)return b;const add=(a,n)=>b[a]=(b[a]||0)+n;
+const wLegacy=()=>!!W.legacy&&W.method==='manual';
+function wBonus(){const b={},bg=wBg();if(!bg||wLegacy())return b;const add=(a,n)=>b[a]=(b[a]||0)+n;
  if(W.bgMode==='111')bg.ab.forEach(a=>add(a,1));else{const two=bg.ab.includes(W.bg2)?W.bg2:bg.ab[0];let one=bg.ab.includes(W.bg1)&&W.bg1!==two?W.bg1:bg.ab.find(a=>a!==two);add(two,2);add(one,1)}return b}
 const wAsiLv=()=>(wCls()?.asi||[4,8,12,16,19]).filter(l=>l<=W.level);
-function wAsi(){const b={};for(const l of wAsiLv()){const a=W.asi[l]||{k:l===19?'feat':'asi2',a:'str',b:'dex',feat:''};if(a.k==='asi2')b[a.a]=(b[a.a]||0)+2;if(a.k==='asi11'){b[a.a]=(b[a.a]||0)+1;b[a.b]=(b[a.b]||0)+1}}return b}
+function wAsi(){const b={};if(wLegacy())return b;for(const l of wAsiLv()){const a=W.asi[l]||{k:l===19?'feat':'asi2',a:'str',b:'dex',feat:''};if(a.k==='asi2')b[a.a]=(b[a.a]||0)+2;if(a.k==='asi11'){b[a.a]=(b[a.a]||0)+1;b[a.b]=(b[a.b]||0)+1}}return b}
 function wFinal(noFeat){const base=wBase(),b1=wBonus(),b2=wAsi(),b3=noFeat?{}:wFeatAb(),o={};AB.forEach(a=>o[a]=Math.min(20,(+base[a]||0)+(b1[a]||0)+(b2[a]||0)+(b3[a]||0)));return o}
 const wK=()=>castFor(wCls(),W.sub);const wCaster=()=>{const k=wK();if(!k||k.caster==='none')return false;const i=spellInfo(k,W.level);return i.maxLv>0||i.cantrips>0};
 const wSteps=()=>['Basics','Species','Class','Background','Abilities',...(W&&wFeatSlots().length?['Feats']:[]),'Skills',...(wCaster()?['Spells']:[]),'Equipment','Review'];
@@ -243,7 +245,7 @@ function wFeatSlots(){const out=[],b=wBg(),s=wSp();
  if(s){const t='|'+(s.traits||'');if(/\|1 Versatile:/.test(t))out.push({key:'sp',name:W.spFeat||'',src:`${s.name}: Versatile`,pick:'origin'});else if(/\|1 Feat:/.test(t))out.push({key:'sp',name:W.spFeat||'',src:`${s.name}: Feat`,pick:'any'})}
  wAsiLv().forEach(l=>{const a=W.asi[l];if(a?.k==='feat')out.push({key:'asi'+l,name:a.feat||'',src:`Level ${l} (chosen in Abilities)`})});
  out.forEach(x=>{W.fch??={};const c=W.fch[x.key];if(!c||c.name!==x.name){const r=x.name?newFeat(x.name,''):null;W.fch[x.key]={name:x.name,ab:r?.ch.ab||'',sk:[],ex:[],list:r?.ch.list||'',sp:[]}}x.ch=W.fch[x.key]});return out}
-const wFeatAb=()=>{const o={};wFeatSlots().forEach(x=>{const d=FD(x.name);if(d?.ab&&x.ch.ab)o[x.ch.ab]=(o[x.ch.ab]||0)+1});return o};
+const wFeatAb=()=>{const o={};if(wLegacy())return o;wFeatSlots().forEach(x=>{const d=FD(x.name);if(d?.ab&&x.ch.ab)o[x.ch.ab]=(o[x.ch.ab]||0)+1});return o};
 const wFeatSk=()=>wFeatSlots().flatMap(x=>x.ch.sk);
 const wFeatNeeds=x=>x.name?featNeeds(null,{n:x.name,ch:x.ch}):['a feat'];
 function wFeatSpellOpts(x,p){const d=FD(x.name),list=x.ch.list||featList0(x.name);return comp().spells.filter(s=>s.l===p.lv&&(p.list==='any'||!d?.list?true:list?s.cls.includes(list):false))}
@@ -337,7 +339,7 @@ Abilities:()=>{const base=wBase(),b1=wBonus(),b2=wAsi(),f=wFinal(),spent=AB.redu
   :`<input type="number" inputmode="numeric" data-w="man.${a}" data-num="1" value="${W.man[a]}" min="1" max="20" style="width:70px;text-align:center" aria-label="${ABN[a]}">`;
  return`<h2 class="wt">Set ability scores</h2><div class="tabs" style="margin:0 0 12px">${[['preset','Presets'],['array','Standard array'],['buy','Point buy'],['manual','Manual / rolled']].map(([k,l])=>`<button class="${(W.tabPreset?'preset':W.method)===k?'on':''}" ${k==='preset'?'data-wpreset-tab="1"':`data-wset="method" data-v="${k}"`}>${l}</button>`).join('')}</div>
  ${W.tabPreset?`<div class="box" style="padding:12px;margin-bottom:12px">${wCls()?`<p class="note" style="margin-bottom:8px">One click puts the standard array (15, 14, 13, 12, 10, 8) where a ${esc(wCls().name)} usually wants it, and points your background’s +2/+1 at the best two. You can still change anything afterward.</p><div class="row">${presetsFor(wCls()).map(([l,o])=>`<button class="btn" data-preset="${o}">${esc(l)} <small class="note">${o.split(' ').slice(0,3).map(a=>a.toUpperCase()).join(' › ')}</small></button>`).join('')}</div>`:'<p class="note">Pick a class first and presets for it appear here.</p>'}</div>`:''}
- ${W.method==='buy'?`<p class="note">Points spent: <b style="color:${spent>27?'var(--red)':'inherit'}">${spent} / 27</b>. Scores run 8 to 15 before bonuses.</p>`:W.method==='manual'?`<p class="row note">Type scores, or <button class="btn" id="roll4">Roll 4d6, drop lowest</button></p>`:`<p class="note">Assign 15, 14, 13, 12, 10 and 8, one to each ability.</p>`}
+ ${wLegacy()?`<p class="note" style="margin-bottom:8px"><b>These are the scores from the sheet, with bonuses already included</b>, so background, level-up and feat bonuses aren’t added again. To rebuild from base scores, choose Standard array or Point buy above.</p>`:''}${W.method==='buy'?`<p class="note">Points spent: <b style="color:${spent>27?'var(--red)':'inherit'}">${spent} / 27</b>. Scores run 8 to 15 before bonuses.</p>`:W.method==='manual'?`<p class="row note">Type scores, or <button class="btn" id="roll4">Roll 4d6, drop lowest</button></p>`:`<p class="note">Assign 15, 14, 13, 12, 10 and 8, one to each ability.</p>`}
  <div class="abgrid">${AB.map(a=>`<div class="box abx" style="padding-bottom:12px"><div class="lbl">${ABN[a]}</div>${ctl(a)}<div class="note">${b1[a]?`+${b1[a]} background `:''}${b2[a]?`+${b2[a]} improvement `:''}${wFeatAb()[a]?`+${wFeatAb()[a]} feat`:''}&nbsp;</div><div class="big" style="cursor:default">${f[a]}</div><div class="note">modifier ${fmt(mod(f[a]))}</div></div>`).join('')}</div>
  ${wAsiLv().length?`<h3 class="sub2">Ability Score Improvements and feats (levels ${wAsiLv().join(', ')})</h3>${wAsiLv().map(l=>{const x=W.asi[l]||{k:l===19?'feat':'asi2',a:'str',b:'dex',feat:''};return`<div class="row box" style="margin-bottom:8px;padding:10px"><b style="min-width:70px">Level ${l}</b><select data-w="asi.${l}.k">${[['asi2','+2 to one score'],['asi11','+1 to two scores'],['feat','Take a feat']].map(([v,t])=>`<option value="${v}" ${x.k===v?'selected':''}>${t}</option>`).join('')}</select>
   ${x.k==='feat'?`<input list="featlist" data-w="asi.${l}.feat" value="${esc(x.feat)}" placeholder="Feat name" style="min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:6px 9px">`:`<select data-w="asi.${l}.a">${AB.map(a=>`<option value="${a}" ${x.a===a?'selected':''}>${ABN[a]}</option>`).join('')}</select>${x.k==='asi11'?`<select data-w="asi.${l}.b">${AB.map(a=>`<option value="${a}" ${x.b===a?'selected':''}>${ABN[a]}</option>`).join('')}</select>`:''}`}</div>`}).join('')}<datalist id="featlist">${window.SRD.feats.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`:''}`},
@@ -383,6 +385,7 @@ function wFromChar(c){if(c.build){const w=Object.assign(newW(),clone(c.build));w
  w.weap=(c.atk||[]).map(a=>SR().weapons.find(x=>lc(x.name)===lc(a.n))?.name).filter(Boolean);const ar=(c.gear||[]).find(g=>SR().armor.some(a=>a.type!=='none'&&a.name===g.n));if(ar)w.armor=ar.n;w.shield=(c.gear||[]).some(g=>g.n==='Shield');
  w.items=(c.inv||[]).map(x=>x.n).join('\n');w.gold=+c.coins?.gp||0;w.step=0;w.editId=CID;w.orig={sp:[...w.can,...w.spl],weap:[...w.weap],items:(c.inv||[]).map(x=>x.n),armor:w.armor,shield:w.shield};return w}
 function saveEdit(id,n){const o=chars[id],org=W.orig||{sp:[],weap:[],items:[]},keep=(arr,names)=>(arr||[]).filter(r=>!names.includes(r.n));
+ for(const k in o)if(!(k in n))n[k]=clone(o[k]);
  ['notes','info','coins','portrait','xp','align','cond','defs','tmp','ds','insp','hdu','slotNotes','focus','camp','mast','lvlog','conc','acb'].forEach(k=>{if(o[k]!==undefined)n[k]=clone(o[k])});
  if(W.gold!==(org.gold??W.gold))n.coins.gp=+W.gold||0;
  n.hp=Math.max(0,Math.min(n.max,(+o.hp||0)+(n.max-(+o.max||0))));
@@ -408,11 +411,11 @@ function create(){const S=window.SRD,c=wCls(),s=wSp(),b=wBg(),f=wFinal(true),n=b
  [...W.can,...W.spl].forEach(nm=>{const x=fSpell(nm);if(x)n.spells.push({n:x.name,l:x.l,a:x.a,r:x.r,c:x.c,e:x.e})});co.sp.forEach(({n:nm,src})=>{const x=fSpell(nm);if(x&&!n.spells.some(y=>lc(y.n)===lc(x.name)))n.spells.push({n:x.name,l:x.l,a:x.a,r:x.r,c:x.c,e:x.e,ft:src})});addSubSpells(n);
  n.feats=wFeatSlots().filter(x=>x.name).map(x=>{const r=newFeat(x.name,x.key==='bg'?`Origin feat · ${b.name}`:x.key==='sp'?x.src:`Level ${x.key.slice(3)}`);Object.assign(r.ch,{ab:x.ch.ab||r.ch.ab,sk:[...x.ch.sk],ex:[...x.ch.ex],list:x.ch.list||r.ch.list,sp:[...x.ch.sp]});return r});
  n.prof={armor:wArmT(),weapons:[c?.weapons||'',...co.weap].filter(Boolean).join(', '),tools:[c?.tools,b?.tool].filter(Boolean).join('; '),langs:'Common, plus two languages of your choice',other:'',tn:''};if(c){n.feat.cls=[...featuresFor(n).filter(x=>x.src===c.name||x.src===W.sub).map(x=>`• ${x.n}: ${x.e}`),...co.lines].join('\n');if(co.sa)n.sa=co.sa;n.cfo=clone(W.cfo||{});if(co.skb.length)n.prof.other=`${co.skb.join(' and ')} checks add your Wisdom modifier (min +1); already counted in the Skills box`}if(s)n.feat.sp=[s.choice&&W.spc?`${s.choice.l}: ${W.spc}`:'',...parseFeats(s.traits).filter(x=>x.lv<=W.level).map(x=>`• ${x.n}: ${x.e}`)].filter(Boolean).join('\n');if(b)n.feat.bg=`• ${b.sk.join(' and ')}\n• ${b.tool}\n• Origin feat: ${b.feat}`;
- if(s?.dv)n.defs=`Darkvision ${s.dv} ft.`;n.acAuto=true;n.feats.forEach(fr=>featAuto(n,fr));n.ac=acCalc(n);
+ if(s?.dv)n.defs=`Darkvision ${s.dv} ft.`;n.acAuto=true;n.feats.forEach(fr=>featAuto(n,fr));if(wLegacy())n.feats.forEach(fr=>{if(fr.ap?.ab){n.ab[fr.ap.ab]-=1;fr.ap.ab=''}});n.ac=acCalc(n);
  n.build=(({step,q,ql,tabPreset,editId,orig,...r})=>clone(r))(W);if(W.editId&&chars[W.editId]){saveEdit(W.editId,n);return}
  const id=uid('c');if(W.owner&&isDM())newOwner[id]=W.owner;owner[id]=W.owner&&isDM()?W.owner:ME.name;chars[id]=n;touch(id,'Created');W=null;location.hash='c-'+id;toast(`${esc(n.name)} joins the party`)}
 function wizard(){if(!W)W=newW();const st=wSteps();W.step=Math.min(W.step,st.length-1);const cur=st[W.step];
- return`<div class="ph"><div><div class="lbl">${W.editId?'Editing in the character builder':'Character builder'}</div><h1>${esc(W.name||'A new character')}</h1></div><a class="btn" href="${W.editId?'#c-'+esc(W.editId):'#party'}" data-wcancel="1" style="margin-left:auto">${W.editId?'Cancel changes':'Cancel'}</a></div>${W.editId?`<p class="note" style="margin:-6px 0 12px">Change anything, then press <b>Save changes</b> on the last step. Hit points, notes, coins, inventory you added by hand and used resources are kept.${W.legacy?' This character was made before the builder remembered its choices, so its ability scores are carried over as they are on the sheet.':''}</p>`:''}
+ return`<div class="ph"><div><div class="lbl">${W.editId?'Editing in the character builder':'Character builder'}</div><h1>${esc(W.name||'A new character')}</h1></div><a class="btn" href="${W.editId?'#c-'+esc(W.editId):'#party'}" data-wcancel="1" style="margin-left:auto">${W.editId?'Cancel changes':'Cancel'}</a></div>${W.editId?`<p class="note" style="margin:-6px 0 12px">Change anything, then press <b>Save changes</b> on the last step. Hit points, notes, coins, inventory you added by hand and used resources are kept.${W.legacy?' This character was made before the builder remembered its choices, so its ability scores start out as they are on the sheet, with every bonus already included. To rebuild them, pick Standard array, Point buy or Presets on the Abilities step, and your background, level-up and feat bonuses are added on top.':''}</p>`:''}
  <nav class="steps" aria-label="Builder steps">${(()=>{const P=wPending();return st.map((s,i)=>`<button class="${i===W.step?'on':i<W.step?'done':''}" data-step="${i}"><span>${i+1}</span>${s}${P.some(p=>p.st===s)&&i<W.step?' <i class="bang" title="Something still to choose here">!</i>':''}</button>`).join('')})()}</nav>
  <section class="box wbody">${WSTEP[cur]()}</section>${W.step>0?pendHtml():''}
  <div class="wnav"><button class="btn" data-step="${W.step-1}" ${W.step?'':'disabled'}>← Back</button>${cur==='Review'?`<button class="btn pri" id="mk">${W.editId?'Save changes':'Create character'}</button>`:`<button class="btn pri" data-step="${W.step+1}">Next: ${st[W.step+1]} →</button>`}</div>`}
@@ -1430,13 +1433,14 @@ function tkOpen(id){const m=MAP.map,t=m&&m.toks.find(x=>x.id===id);if(!t)return;
 (function mloop(){setTimeout(async()=>{if(location.hash==='#map'&&document.visibilityState==='visible'&&mode==='sheets'&&!MDR){if(await mapFetch()){mapTop();if(!busy())mapSide();mapDraw()}}mloop()},2500)})();
 function goLocal(){mode='local';ME={name:'You',role:'dm'};try{const j=JSON.parse(ls.get(LK)||'null');if(j&&typeof j==='object')for(const k in j)chars[k]=fix(j[k]);const b=JSON.parse(ls.get(BK)||'null');if(b&&typeof b==='object')BREW=b;const d=JSON.parse(ls.get(DK)||'null');if(d&&d.cbt)DMS=d}catch(e){}
  if(!Object.keys(chars).length&&window.SEED_ARIA){chars.aria=fix(window.SEED_ARIA);saveLocal()}COMP=null;status('Saved in this browser only');render()}
-API=(window.LEDGER_CONFIG&&window.LEDGER_CONFIG.api)||ls.get('ledger-api')||'';KEY=ls.get('ledger-key')||'';
+API=TEST?'':(window.LEDGER_CONFIG&&window.LEDGER_CONFIG.api)||ls.get('ledger-api')||'';KEY=ls.get('ledger-key')||'';
 if(!API)goLocal();else if(!KEY){mode='signin';render()}else{render();syncNow()}
 (function loop(){const ms=(DMS.cbt||[]).length>0?4000:/^#(c-|dm|map)/.test(location.hash)?8000:15000;setTimeout(()=>{if(document.visibilityState==='visible')syncNow();loop()},ms)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.dataset.wcancel||(a.getAttribute('href')==='#create'&&W?.editId))W=null},true);
 document.addEventListener('change',e=>{if(e.target.id==='skinsel'){ls.set('ledger-skin',e.target.value);applySkin()}});
 window.__ledger={get W(){return W},get C(){return C},wPending:()=>wPending()};
+if(TEST)window.__ledger.T={newW,get W(){return W},set W(v){W=v},create,wFinal,wBonus,wAsi,wFeatSlots,wFromChar,wFeatAb,wCo,wAC,get chars(){return chars},open(id){CID=id;C=chars[id]},get C(){return C},luOpen,luApply,get LU(){return LU},set LU(v){LU=v},skv,svv,dcv,pb,mod,acCalc,hpFor,featuresFor,fCls,fSp,fBg,fSpell,SKN,SK,spellInfo,castFor,newFeat,featAuto,clone};
 
 window.__ledger.map=()=>MAP;
 }
