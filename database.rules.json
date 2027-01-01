@@ -1,0 +1,108 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "keys": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+      ".write": "auth != null && (!root.child('keys').exists() || (auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm'))",
+      "$k": {
+        ".read": "auth != null && root.child('sess').child(auth.uid).child('k').val() === $k"
+      }
+    },
+    "sess": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('keys').child(newData.child('k').val()+'').exists())"
+      }
+    },
+    "chars": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      "$id": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm') || ((auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists()) && (!data.exists() || data.child('owner').val() === root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('name').val()) && (!newData.exists() || newData.child('owner').val() === root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('name').val()))"
+      }
+    },
+    "lib": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      "$id": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm') || ((auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists()) && (!data.exists() || data.child('owner').val() === root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('name').val()) && (!newData.exists() || newData.child('owner').val() === root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('name').val()))"
+      }
+    },
+    "dm": {
+      "pub": {
+        ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')"
+      },
+      "priv": {
+        ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')"
+      }
+    },
+    "plist": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')"
+    },
+    "rolls": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+      "$r": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists()) && !data.exists() && newData.child('by').val() === root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('name').val()"
+      }
+    },
+    "hist": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+      "$h": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists()) && !data.exists()"
+      }
+    },
+    "histd": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+      "$h": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists()) && !data.exists()"
+      }
+    },
+    "histLast": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      "$id": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())"
+      }
+    },
+    "maps": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')"
+    },
+    "mapnames": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')"
+    },
+    "live": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')"
+    },
+    "moves": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm')",
+      "$map": {
+        "$tok": {
+          ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists()) && root.child('live').child('id').val() === $map && root.child('chars').child(root.child('live').child('own').child($tok).val()+'').child('owner').val() === root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('name').val()"
+        }
+      }
+    },
+    "pings": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      ".indexOn": [
+        "t"
+      ],
+      "$p": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists()) && ((newData.exists() && !data.exists() && newData.child('by').val() === root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('name').val()) || (!newData.exists() && ((auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').child('role').val() === 'dm') || data.child('t').val() < now - 60000)))"
+      }
+    },
+    "artv": {
+      ".read": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())",
+      "$id": {
+        ".write": "(auth != null && root.child('keys').child(root.child('sess').child(auth.uid).child('k').val()+'').exists())"
+      }
+    }
+  }
+}

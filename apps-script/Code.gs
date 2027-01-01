@@ -157,9 +157,13 @@ function handle(req, who) {
       const id = String(req.id || ''), isMap = /^map:/.test(id);
       if (isMap) { if (!isDM) return { error: 'dm_only' }; }
       else {
-        const r = index().byId[id.replace(/:(bg|tok|full|px)$/, '')];
-        if (!r) return { error: 'not_found' };
-        if (!isDM && r.owner !== who.name) return { error: 'not_yours' };
+        // Characters made before the move to Firebase are in the Characters tab; newer ones are not,
+        // so their pictures belong to whoever saved the first one (or the DM).
+        const cid = id.replace(/:(bg|tok|full|px)$/, ''), r = index().byId[cid];
+        const P = PropertiesService.getScriptProperties(), claim = P.getProperty('artOwner:' + cid);
+        const owner = r ? r.owner : claim;
+        if (!isDM && owner && owner !== who.name) return { error: 'not_yours' };
+        if (!r && !claim && req.art) P.setProperty('artOwner:' + cid, who.name);
       }
       const art = String(req.art || '');
       if (art && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(art)) return { error: 'bad_image' };
