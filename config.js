@@ -1,7 +1,7 @@
 /* Your Apps Script web app URL (Deploy → Manage deployments → Web app URL). */
 window.LEDGER_CONFIG = { api: 'https://script.google.com/macros/s/AKfycbyP-FNJ8roieg34LHYg5OhUR84VLLpAg_5Pws36rCcXVraXlANR9p93-4BMDBqS68xn/exec',
   /* Firebase (live sync). fbOn: true sends everything except pictures through Firebase. */
-  fbOn: false,
+  fbOn: true,
   firebase: {
     apiKey: 'AIzaSyAfjNd2TzrPyf2-WM2eudfiG-apaKIREPU',
     authDomain: 'party-ledger-4ce22.firebaseapp.com',
