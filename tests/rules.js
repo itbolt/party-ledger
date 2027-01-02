@@ -296,5 +296,32 @@ window.RULE_TESTS = function (T, SRD) {
     T.create(); eq([T.chars[id].ab.cha, T.chars[id].ab.dex], [17, 15], 'saved scores'); eq(T.chars[id].pic, 'data:image/png;base64,BBBB', 'portrait kept');
   });
 
+  const editSave = (id, change) => { T.open(id); T.W = T.wFromChar(T.C); if (change) change(T.W); T.create(); return T.chars[id]; };
+  test('Editing', 'Sheet edits survive a builder save that didn’t touch them', () => {
+    const { id } = build({ cls: 'Wizard', bg: 'Sage', arr: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 }, bg2: 'int', bg1: 'con', can: ['Fire Bolt'], spl: ['Magic Missile'] });
+    const c0 = T.chars[id], st = T.SKN.indexOf('Stealth');
+    c0.feat.cls = 'My own class notes'; c0.spells.find(x => x.n === 'Magic Missile').e = 'Three glowing darts, my wording';
+    c0.sk[st].p = true; c0.prof.langs = 'Common, Elvish, Draconic'; c0.speed = '35 ft.'; c0.atk.push({ n: 'Staff of Bonking', a: 'str', k: 'Attack', p: true, d: '1d6', r: 'Homebrew' });
+    const c = editSave(id, w => { w.name = 'Renamed Wizard'; });
+    eq(c.name, 'Renamed Wizard', 'name (changed in the builder)');
+    eq(c.feat.cls, 'My own class notes', 'edited class features text');
+    eq(c.spells.find(x => x.n === 'Magic Missile').e, 'Three glowing darts, my wording', 'edited spell description');
+    ok(c.sk[st].p, 'homebrew Stealth proficiency should stay'); eq(c.prof.langs, 'Common, Elvish, Draconic', 'languages'); eq(c.speed, '35 ft.', 'speed');
+    ok(c.atk.some(a => a.n === 'Staff of Bonking'), 'hand-added attack should stay');
+  });
+  test('Editing', 'What you change in the builder does replace the sheet', () => {
+    const { id } = build({ cls: 'Rogue', bg: 'Criminal', arr: { str: 8, dex: 15, con: 14, int: 12, wis: 13, cha: 10 }, bg2: 'dex', bg1: 'int', clsSk: ['Acrobatics', 'Perception', 'Insight', 'Investigation'] });
+    const c0 = T.chars[id], ath = T.SKN.indexOf('Athletics'); c0.sk[ath].p = true; c0.notes = 'keep';
+    const c = editSave(id, w => { w.clsSk = ['Acrobatics', 'Perception', 'Insight', 'Deception']; w.level = 2; });
+    ok(!prof(c, 'Investigation'), 'Investigation was removed in the builder'); ok(prof(c, 'Deception'), 'Deception was added in the builder');
+    ok(c.sk[ath].p, 'homebrew Athletics should stay'); eq(c.level, 2, 'level'); eq(c.max, 8 + 2 + (5 + 2), 'max HP follows the new level'); eq(c.notes, 'keep', 'notes');
+  });
+  test('Editing', 'Older characters: only the builder’s changes apply', () => {
+    const { id } = build({ cls: 'Fighter', method: 'manual', man: { str: 16, dex: 12, con: 14, int: 8, wis: 10, cha: 10 } });
+    const c0 = T.chars[id]; delete c0.build; c0.feat.cls = 'Custom'; c0.max = 99; c0.hp = 99; c0.sk[T.SKN.indexOf('History')].p = true;
+    const c = editSave(id, w => { w.name = 'Old Timer'; });
+    eq([c.name, c.feat.cls, c.max, c.hp], ['Old Timer', 'Custom', 99, 99], 'name changed, everything else kept');
+    ok(prof(c, 'History'), 'History proficiency kept');
+  });
   return tests;
 };
