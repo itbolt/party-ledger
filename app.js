@@ -509,7 +509,9 @@ function diceUi(){return`<button class="dicefab${TRAY?' on':''}" id="fabb" aria-
  <div class="tray box" ${TRAY?'':'hidden'}><div class="row" style="justify-content:space-between"><b class="lbl">Roll dice</b><button class="x" id="trx" aria-label="Close">×</button></div>
  <div class="trd">${[4,6,8,10,12,20,100].map(n=>`<button class="die" data-trd="${n}">d${n}${TR.d[n]?`<i>${TR.d[n]}</i>`:''}</button>`).join('')}</div>
  <div class="row" style="gap:6px;margin:8px 0"><span class="note">Modifier</span><button class="btn sm" data-trm="-1">−</button><b style="min-width:28px;text-align:center">${TR.m>=0?'+':''}${TR.m}</b><button class="btn sm" data-trm="1">+</button></div>
- <label class="row note" style="gap:6px;font-size:13px;margin-bottom:6px"><input type="checkbox" data-animtoggle="1" ${ls.get('ledger-anim')!=='off'?'checked':''}> Animate dice rolls</label><div class="trpool">${trExpr()||'<span class="note">Tap dice to add them</span>'}</div>${RM&&!TR.d[20]?`<p class="note" style="font-size:12px;margin:4px 0 0;text-align:center">${RM>0?'Advantage':'Disadvantage'} only changes d20 rolls, so other dice roll normally.</p>`:''}
+ <label class="row note" style="gap:6px;font-size:13px;margin-bottom:4px"><input type="checkbox" data-animtoggle="1" ${ls.get('ledger-anim')!=='off'?'checked':''}> Animate dice rolls</label>
+ <div class="dopts" ${ls.get('ledger-anim')==='off'?'hidden':''}><label class="note" style="font-size:13px">Dice set <select data-diceset aria-label="Dice set"><option value="">Match my theme (${DSKIN[document.documentElement.dataset.skin]||'Clockwork'})</option>${DSETS.map(n=>`<option value="${n}" ${ls.get('ledger-dice-set')===n?'selected':''}>${esc(DSETN[n])}</option>`).join('')}</select></label>
+ <div class="row note" style="gap:12px;font-size:13px;margin:4px 0 6px"><label class="row" style="gap:5px"><input type="checkbox" data-dsound ${ls.get('ledger-dice-sound')!=='off'?'checked':''}> Sound</label><label class="row" style="gap:5px" title="Off: the dice stay until you clear them"><input type="checkbox" data-dfade ${ls.get('ledger-dice-fade')!=='off'?'checked':''}> Fade away</label></div></div><div class="trpool">${trExpr()||'<span class="note">Tap dice to add them</span>'}</div>${RM&&!TR.d[20]?`<p class="note" style="font-size:12px;margin:4px 0 0;text-align:center">${RM>0?'Advantage':'Disadvantage'} only changes d20 rolls, so other dice roll normally.</p>`:''}
  <div class="row" style="gap:6px;margin-top:8px"><button class="btn" id="trclr">Clear</button><button class="btn pri" id="trroll" ${trExpr()?'':'disabled'} style="flex:1">Roll</button></div>
  <div class="row" style="gap:6px;margin-top:8px"><input id="freed" placeholder="or type: 2d6+3" aria-label="Dice to roll" style="flex:1;min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:4px 8px"><button class="btn" id="freedb">Roll</button></div></div>
  <aside class="logp box" ${LOGOPEN?'':'hidden'}><div class="row" style="justify-content:space-between"><h2 class="sub2" style="margin:0">Roll log</h2><button class="x" id="logx" aria-label="Close">×</button></div>${mode==='sheets'?`<div class="lbl" style="margin-top:8px">Whole table</div><ul class="rlog" id="glog2">${glogHtml()}</ul><div class="lbl" style="margin-top:8px">This sheet</div>`:''}<ul class="rlog" id="rlog">${rlogHtml()}</ul></aside>`}
@@ -668,13 +670,38 @@ function render(){const h=location.hash.slice(1);pend=false;C=null;CID=null;cons
  if(h==='brew'&&BE&&!canLib(BE.id))view.querySelectorAll('#bsave,#bdel').forEach(e=>e.disabled=true);
  if(CID)undoInit();upd();luRender()}
 const busy=()=>{const a=document.activeElement;return a&&(view.contains(a)||$('#modal').contains(a))&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
-let tt;let ROLLED=[];const animOn=()=>ls.get('ledger-anim')!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tt;let ROLLED=[];const animOn=()=>!TEST&&ls.get('ledger-anim')!=='off';
 const DSHAPE={4:'50,6 94,88 6,88',6:'12,12 88,12 88,88 12,88',8:'50,4 94,50 50,96 6,50',10:'50,4 92,40 50,96 8,40',12:'50,4 94,36 78,92 22,92 6,36',20:'50,3 92,26 92,74 50,97 8,74 8,26',100:'50,4 92,40 50,96 8,40'};
-function diceAnim(R){document.getElementById('dice3')?.remove();const box=document.createElement('div');box.id='dice3';box.setAttribute('aria-hidden','true');
+/* ---------- 3D dice (Party Ledger dice kit): the site rolls, the kit only shows the same numbers ---------- */
+const DSETS=['Clockwork','Solstice','Atlas','Sunmilk','Eclipse','Frostrose','Bloodglass','Caldera','Wildwood','Astral','Nightshade'];
+const DSETN={Clockwork:'Clockwork (brass gears)',Solstice:'Solstice (cobalt glass)',Atlas:'Atlas (old maps)',Sunmilk:'Sunmilk (golden glass)',Eclipse:'Eclipse (gold foil)',Frostrose:'Frostrose (ice and petals)',Bloodglass:'Bloodglass (ruby glass)',Caldera:'Caldera (embers)',Wildwood:'Wildwood (pressed blooms)',Astral:'Astral (starlight)',Nightshade:'Nightshade (violet smoke)'};
+const DSKIN={parchment:'Atlas',candlelit:'Sunmilk',grove:'Wildwood',arcane:'Astral',infernal:'Caldera',frost:'Frostrose',contrast:'Clockwork',moonlit:'Nightshade',velvet:'Eclipse',verdigris:'Clockwork',crimson:'Bloodglass',twilight:'Solstice',ember:'Caldera',molten:'Caldera'};
+const diceSet=()=>{const p=ls.get('ledger-dice-set');return DSETS.includes(p)?p:(DSKIN[document.documentElement.dataset.skin]||'Clockwork')};
+const loadJS=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('load '+src))};document.head.appendChild(e)});
+let DICEP=null,DROLL=null,DQ=Promise.resolve(),DTOK=0;const DSETP={},DV='1';
+async function diceReady(set){if(!DICEP)DICEP=(async()=>{await loadJS('dice/ledger-dice.js?v='+DV);await loadJS('dice/geo.js?v='+DV);DROLL=window.LedgerDice(window.LedgerDiceData)})().catch(e=>{DICEP=null;throw e});await DICEP;
+ if(!window.LedgerDiceData.themes[set]){if(!DSETP[set])DSETP[set]=loadJS(`dice/sets/${set}.js?v=${DV}`).catch(e=>{delete DSETP[set];throw e});await DSETP[set]}return DROLL}
+function diceClear(){const box=$('#dicebox');if(!box)return;DTOK++;box.querySelectorAll('canvas').forEach(c=>{try{DROLL&&DROLL.cancel(c)}catch(e){}});box.hidden=true;box.innerHTML=''}
+function diceAnim(R,done){done=done||(()=>{});const set=diceSet(),snd=ls.get('ledger-dice-sound')!=='off',fade=ls.get('ledger-dice-fade')!=='off';
+ /* one canvas per kind of die (dropped advantage dice get their own, dimmed); the kit shows up to 6 dice (3 for d100) per canvas */
+ const G=[];R.forEach(x=>{if(!Number.isInteger(x.v)||x.v<1||x.v>x.d||![4,6,8,10,12,20,100].includes(x.d))return;const k=x.d+(x.drop?'x':''),cap=x.d===100?3:6;let g=G.find(g=>g.k===k&&g.v.length<cap);if(!g){g={k,d:x.d,drop:!!x.drop,v:[]};G.push(g)}g.v.push(x.v)});
+ const groups=G.slice(0,4);if(!groups.length){done();return}
+ const crit=R.some(x=>x.d===20&&!x.drop&&x.v===20),fumble=!crit&&R.some(x=>x.d===20&&!x.drop&&x.v===1)&&!R.some(x=>x.d===20&&!x.drop&&x.v>1);
+ DQ=DQ.catch(()=>{}).then(async()=>{let r;try{r=await diceReady(set)}catch(e){oldDiceAnim(R);setTimeout(done,900);return}
+  let box=$('#dicebox');if(!box){box=document.createElement('div');box.id='dicebox';box.setAttribute('aria-hidden','true');document.body.appendChild(box)}
+  box.querySelectorAll('canvas').forEach(c=>r.cancel(c));const tok=++DTOK;box.innerHTML='';box.className='';box.hidden=false;
+  const cs=groups.map(g=>{const c=document.createElement('canvas');c.className='dicecv'+(g.drop?' drop':'');box.appendChild(c);return c});
+  try{await Promise.all(groups.map((g,i)=>new Promise(res=>setTimeout(res,i*110)).then(()=>r.roll({canvas:cs[i],theme:set,sides:g.d,values:g.v,sound:snd&&!g.drop,vanish:fade}))))}catch(e){console.warn('dice',e)}
+  if(tok!==DTOK)return;done();
+  if(crit||fumble){const b=document.createElement('div');b.className='dnat '+(crit?'crit':'fumble');b.textContent=crit?'Natural 20!':'Natural 1';box.appendChild(b)}
+  if(fade)setTimeout(()=>{if(tok===DTOK){box.hidden=true;box.innerHTML=''}},1450+720+120);
+  else{const x=document.createElement('button');x.className='btn sm dclear';x.textContent='Clear dice';x.onclick=diceClear;box.appendChild(x)}})}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dicebox')&&!$('#dicebox').hidden&&$('#dicebox .dclear'))diceClear()});
+function oldDiceAnim(R){document.getElementById('dice3')?.remove();const box=document.createElement('div');box.id='dice3';box.setAttribute('aria-hidden','true');
  box.innerHTML=R.map((x,i)=>`<div class="die3${x.drop?' drop':''}${x.d===20&&!x.drop&&x.v===20?' crit':''}${x.d===20&&!x.drop&&x.v===1?' fumble':''}" style="--i:${i};--dx:${(Math.random()*160-80)|0}px;--rot:${(Math.random()<.5?360:720)*(Math.random()<.5?1:-1)}deg"><svg viewBox="0 0 100 100"><polygon points="${DSHAPE[x.d]||DSHAPE[6]}"/></svg><b>${x.v}</b><small>d${x.d}</small></div>`).join('');
  document.body.appendChild(box);const nums=[...box.querySelectorAll('.die3 b')],t0=Date.now(),iv=setInterval(()=>{if(Date.now()-t0>650){clearInterval(iv);nums.forEach((n,i)=>n.textContent=R[i].v);box.classList.add('landed');return}nums.forEach((n,i)=>n.textContent=1+Math.floor(Math.random()*R[i].d))},55);
  setTimeout(()=>box.classList.add('fade'),2600);setTimeout(()=>box.remove(),3200)}
-function toast(h,ms){if(ROLLED.length){const R=ROLLED.slice(0,14);ROLLED=[];if(animOn()){diceAnim(R);clearTimeout(tt);tt=setTimeout(()=>toast(h,ms),900);return}}const t=$('#toast');t.innerHTML=h;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||3400)}
+function toast(h,ms){if(ROLLED.length){const R=ROLLED.slice(0,14);ROLLED=[];if(animOn()){clearTimeout(tt);diceAnim(R,()=>toast(h,ms));return}}const t=$('#toast');t.innerHTML=h;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||3400)}
 
 /* ================= Events ================= */
 const val=t=>t.type==='checkbox'?t.checked:t.dataset.num||t.type==='number'?(t.value===''?0:+t.value):t.value;
@@ -698,7 +725,10 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
  if(d.fsp&&C){const f=C.feats.find(x=>x.id===d.fsp);if(f&&t.value&&!f.ch.sp.includes(t.value))f.ch.sp.push(t.value);ch();render();return}
  if(d.dsicon&&C){C.dsIcon=t.value;ch();render();return}
  if(d.ctheme&&C){C.theme=t.value;ch();render();toast(t.value?`This sheet now uses ${esc(SKINS[t.value])} for everyone who opens it.`:'This sheet now follows each viewer’s own theme.');return}
- if(d.animtoggle){ls.set('ledger-anim',t.checked?'on':'off');return}
+ if(d.animtoggle){ls.set('ledger-anim',t.checked?'on':'off');const o=t.closest('.tray')?.querySelector('.dopts');if(o)o.hidden=!t.checked;return}
+ if('diceset' in d){ls.set('ledger-dice-set',t.value||null);ROLLED=[{d:20,v:1+Math.floor(Math.random()*20)}];diceAnim(ROLLED.splice(0));return}
+ if('dsound' in d){ls.set('ledger-dice-sound',t.checked?'on':'off');return}
+ if('dfade' in d){ls.set('ledger-dice-fade',t.checked?'on':'off');if(t.checked)diceClear();return}
  if(d.ncadd!=null&&isDM()){const x=DMS.cbt?.[+d.ncadd];if(x&&t.value){if((x.cimm||[]).some(c=>lc(c)===lc(t.value))){toast(`${esc(x.n)} can’t be ${esc(lc(t.value))}.`);t.value='';return}const L=String(x.cond||'').split(/\s*[,;]\s*/).filter(Boolean);if(!L.some(q=>lc(q)===lc(t.value)))L.push(t.value);x.cond=L.join(', ');saveDM();render()}return}
  if(d.dmcadd&&isDM()){const c=chars[d.dmcadd];if(c&&t.value){const set=new Set(CONDN().filter(n=>condOn(c,n)).map(lc));set.add(lc(t.value));setCond(c,set,exhOf(c));if(INCAP.includes(lc(t.value))&&c.conc){c.conc=false;c.concSp=''}touch(d.dmcadd,`${t.value} added`);render()}return}
  if(d.lootgive!=null&&isDM()&&t.value){const it=DMS.loot.items[+d.lootgive],c=chars[t.value];if(it&&c){c.inv??=[];c.inv.push({c:true,n:it.n,q:+it.q||1,d:it.no||'',cat:'Loot'});touch(t.value,`Received ${it.n}`);DMS.loot.items.splice(+d.lootgive,1);saveDM();render();toast(`${esc(it.n)} given to ${esc(c.name)}.`)}return}
