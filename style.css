@@ -725,3 +725,27 @@ textarea.grow.tall{min-height:88px}
 @keyframes dnat{from{opacity:0;transform:translateX(-50%) scale(.5)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 .dopts select{font:inherit;margin-left:6px;max-width:100%}
 @media (prefers-reduced-motion:reduce){#dicebox .dnat{animation:none}}
+/* dice page */
+.dpage{max-width:1120px;margin:0 auto}
+.dtray{position:relative;height:clamp(300px,42vh,520px);margin:16px 0 12px;border-radius:14px;overflow:hidden;isolation:isolate;border:2px solid var(--gold,#c9a45c);background:radial-gradient(ellipse at 50% 40%,#2f4a40,#14211d 75%);box-shadow:inset 0 0 70px #000b,0 8px 26px #0004}
+.dtray:after{content:"";position:absolute;inset:9px;border:1px solid #e2c98a55;border-radius:8px;pointer-events:none}
+.dtray canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dtray .dtitle{position:absolute;left:22px;top:16px;color:#f6e7c8;z-index:1;pointer-events:none}
+.dtray .dtitle b{display:block;font:600 24px var(--head,Georgia),serif;letter-spacing:.03em}
+.dtray .dtitle .note,.dtray .dhint{color:#e8dcc0cc}
+.dtray .dtotal{position:absolute;right:24px;top:16px;color:#e8dcc0;text-align:right;z-index:1;pointer-events:none}
+.dtray .dtotal b{font:600 38px/1 var(--head,Georgia),serif;color:#ffe2a6;margin-left:6px}
+.dtray .dhint{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:14px;z-index:1;pointer-events:none}
+.dctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.dctl .ddice{display:flex;gap:6px;flex:1;min-width:260px}.dctl .ddice .btn{flex:1;min-height:46px;font-size:16px}
+.dctl .btn.on{background:var(--red);color:#fff;border-color:var(--red)}
+.dcount{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 6px}.dcount output{min-width:20px;text-align:center;font-weight:700}
+.dthrow{min-height:46px;padding:0 22px;font-size:16px}
+.dsets{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 30px}
+.dset{position:relative;display:grid;justify-items:center;gap:2px;padding:10px 8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer;font:inherit;text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s}
+.dset:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0003}
+.dset.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.dset canvas{width:110px;height:110px}
+.dset .dsn{font:600 17px var(--head,Georgia),serif}.dset .note{font-size:12px}
+.dset .dsin{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700;color:#fff;background:var(--red);padding:2px 8px;border-radius:999px}
+@media (max-width:640px){.dtray .dtitle b{font-size:19px}.dtray .dtotal b{font-size:28px}.dsets{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.dset canvas{width:92px;height:92px}}

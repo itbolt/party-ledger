@@ -81,7 +81,7 @@ async function gsApi(action,payload={}){const r=await fetch(API,{method:'POST',h
 const FB=!TEST&&window.LedgerFB&&(window.LEDGER_CONFIG?.fbOn||ls.get('ledger-fb')==='1')?window.LedgerFB:null;
 if(FB){FB.gs=(a,p)=>gsApi(a,p||{});let t1=0,t2=0;FB.hook=k=>{if(k==='badkey'){mode='signin';KEY='';ls.set('ledger-key',null);render();return}
  if(k==='map'||k==='pings'){clearTimeout(t2);t2=setTimeout(async()=>{if(location.hash==='#map'&&mode==='sheets'&&!MDR&&await mapFetch()){mapTop();if(!busy())mapSide();mapDraw()}},25);return}
- clearTimeout(t1);t1=setTimeout(()=>syncNow(),25)}}
+ if(DBUSY){DHELD=true;return}clearTimeout(t1);t1=setTimeout(()=>syncNow(),25)}}
 /* pictures: kept in this browser (IndexedDB) after the first download */
 const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('ledger-art',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('a',m),st=t.objectStore('a'),r=f(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
@@ -452,6 +452,31 @@ function luApply(){if(!LUC||LUC.id!==CID)LUC={id:CID,...luSnap(C)};const c=C,to=
  (c.lvlog??=[]).push(log);syncClass(c);const more=LU.target>to;toast(`${esc(c.name)} is now level ${to} (+${gain+fh} HP)`);if(c.acAuto)c.ac=acCalc(c);touch(CID,`Reached level ${to}`);undoMark();
  if(more){const t=LU.target;LU=null;luOpen(t,1)}else{LU=null;luRender();const b4=LUC;LUC=null;if(b4&&!TEST)setTimeout(()=>luCele(chars[CID]||c,b4),40)}render()}
 
+/* ---------- dice page: see every set before choosing ---------- */
+const DDESC={Bloodglass:'Ruby foil · Sea glass',Caldera:'Violet glass · Fire',Wildwood:'Moss · Pressed flowers',Solstice:'Blue glass · Copper',Astral:'Amethyst · Silver scrolls',Nightshade:'Marble · Ink thorns',Clockwork:'Onyx · Copper gears',Atlas:'Ivory · Antique map',Sunmilk:'Honey · Cream swirls',Eclipse:'Ruby swirls · Gold dust',Frostrose:'Ice · Rose filigree'};
+const DP={view:null,sides:20,count:1};const DALL=[4,6,8,10,12,20,100];
+function dicePage(){const cur=ls.get('ledger-dice-set')||'',mine=DSKIN[document.documentElement.dataset.skin]||'Clockwork',v=DP.view||diceSet();
+ const card=(id,name,sub,on)=>`<button class="dset${on?' on':''}" data-dpick="${id}" aria-pressed="${on}"><canvas data-dthumb="${name}" width="180" height="180" aria-hidden="true"></canvas><span class="dsn">${esc(id?name:'Match my theme')}</span><span class="note">${esc(sub)}</span>${on?'<span class="dsin">In use</span>':''}</button>`;
+ return`<div class="dpage" id="dicepage"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><div class="lbl">Your dice</div><h1 class="cz" style="margin:2px 0">Choose your dice</h1><p class="note" style="margin:0">This only changes how <i>your</i> dice look. Every roll still uses the site’s own fair numbers.</p></div><button class="btn" data-dback>← Back</button></div>
+ <div class="dtray" id="dtray"><canvas id="dstage" aria-hidden="true"></canvas><div class="dtitle"><b id="dtname">${esc(v)}</b><span class="note" id="dtsub">${esc(DDESC[v]||'')}</span></div><div class="dtotal" id="dtotal"></div><div class="dhint" id="dhint">Pick dice below and throw a test roll</div></div>
+ <div class="dctl"><div class="ddice">${DALL.map(n=>`<button class="btn${DP.sides===n?' on':''}" data-dpd="${n}" aria-pressed="${DP.sides===n}">d${n}</button>`).join('')}</div>
+  <div class="dcount"><button class="btn sm" data-dpc="-1" aria-label="Fewer dice">−</button><output id="dpcount">${DP.count}</output><button class="btn sm" data-dpc="1" aria-label="More dice">+</button></div>
+  <button class="btn pri dthrow" data-dthrow>Throw a test roll</button></div>
+ <div class="row note" style="gap:16px;margin:2px 0 14px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" data-dsound ${ls.get('ledger-dice-sound')!=='off'?'checked':''}> Sound</label><label class="row" style="gap:6px"><input type="checkbox" data-dfade ${ls.get('ledger-dice-fade')!=='off'?'checked':''}> Dice fade away after rolls</label><label class="row" style="gap:6px"><input type="checkbox" data-animtoggle="1" ${ls.get('ledger-anim')!=='off'?'checked':''}> Show dice at all</label></div>
+ <h2 class="sub2">Dice sets</h2><div class="dsets">${card('',mine,`Follows your site theme · now ${mine}`,!cur)}${DSETS.map(n=>card(n,n,DDESC[n],cur===n)).join('')}</div></div>`}
+function dicePaintThumb(cv){const name=cv.dataset.dthumb;if(cv.dataset.done)return;cv.dataset.done='1';diceReady(name).then(r=>r.texture(name,20).then(im=>{const x=cv.getContext('2d');x.clearRect(0,0,180,180);r.paint(x,im,20,20,90,84,70,[.24,-.16,-.13])})).catch(()=>{delete cv.dataset.done})}
+function diceShowcase(){const cv=$('#dstage');if(!cv)return;const set=DP.view||diceSet();$('#dtname').textContent=set;$('#dtsub').textContent=DDESC[set]||'';$('#dtotal').innerHTML='';
+ diceReady(set).then(async r=>{r.cancel(cv);const W=cv.clientWidth,H=cv.clientHeight,s=Math.min(devicePixelRatio||1,2);cv.width=W*s;cv.height=H*s;const x=cv.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);
+  const ims=await Promise.all(DALL.map(n=>r.texture(set,n)));if((DP.view||diceSet())!==set)return;
+  const cols=W>640?7:4,rows=Math.ceil(7/cols),rad=Math.min(62,W/(cols*2.5),(H-70)/(rows*2.5));
+  DALL.forEach((n,i)=>{const row=Math.floor(i/cols),num=Math.min(7-row*cols,cols),cx=W/2+(i%cols-(num-1)/2)*2.4*rad,cy=H/2+14+(row-(rows-1)/2)*2.3*rad;r.paint(x,ims[i],n,n===100?90:n,cx,cy,rad,[n===4?.53:.23,-.09,-.13])})
+  $('#dhint').textContent='All seven dice · pick a die and throw a test roll'}).catch(()=>{$('#dhint').textContent='Couldn’t load these dice. Check your connection.'})}
+function diceMount(){const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){dicePaintThumb(e.target);io.unobserve(e.target)}}),{rootMargin:'200px'}):null;
+ document.querySelectorAll('[data-dthumb]').forEach(c=>io?io.observe(c):dicePaintThumb(c));diceShowcase()}
+async function diceThrow(){const cv=$('#dstage');if(!cv)return;const set=DP.view||diceSet();const b=$('[data-dthrow]');if(b)b.disabled=true;
+ try{const r=await diceReady(set);const res=await r.roll({canvas:cv,theme:set,sides:DP.sides,count:DP.sides===100?Math.min(3,DP.count):DP.count,sound:ls.get('ledger-dice-sound')!=='off',vanish:false,dpr:1.5});
+  $('#dtotal').innerHTML=`<span class="note">${DP.count>1?res.values.join(' + ')+' =':'Rolled'}</span> <b>${res.total}</b>`;$('#dhint').textContent='Test roll · not saved to the log'}catch(e){console.warn(e)}finally{if(b)b.disabled=false}}
+
 /* ---------- level-up celebration ---------- */
 let LUC=null,LVCT=null;
 function luSnap(c){return{from:c.level,max:+c.max||0,pb:pb(c),ab:{...c.ab},slots:(c.slots||[]).map(s=>+s.m||0),sp:(c.spells||[]).map(s=>lc(s.n)),feats:(c.feats||[]).map(f=>f.id),use:Object.fromEntries((c.use||[]).map(u=>[u.n,+u.m||0])),sub:c.sub||'',exp:(c.sk||[]).map(k=>!!k.e)}}
@@ -510,7 +535,7 @@ function diceUi(){return`<button class="dicefab${TRAY?' on':''}" id="fabb" aria-
  <div class="trd">${[4,6,8,10,12,20,100].map(n=>`<button class="die" data-trd="${n}">d${n}${TR.d[n]?`<i>${TR.d[n]}</i>`:''}</button>`).join('')}</div>
  <div class="row" style="gap:6px;margin:8px 0"><span class="note">Modifier</span><button class="btn sm" data-trm="-1">−</button><b style="min-width:28px;text-align:center">${TR.m>=0?'+':''}${TR.m}</b><button class="btn sm" data-trm="1">+</button></div>
  <label class="row note" style="gap:6px;font-size:13px;margin-bottom:4px"><input type="checkbox" data-animtoggle="1" ${ls.get('ledger-anim')!=='off'?'checked':''}> Animate dice rolls</label>
- <div class="dopts" ${ls.get('ledger-anim')==='off'?'hidden':''}><label class="note" style="font-size:13px">Dice set <select data-diceset aria-label="Dice set"><option value="">Match my theme (${DSKIN[document.documentElement.dataset.skin]||'Clockwork'})</option>${DSETS.map(n=>`<option value="${n}" ${ls.get('ledger-dice-set')===n?'selected':''}>${esc(DSETN[n])}</option>`).join('')}</select></label>
+ <div class="dopts" ${ls.get('ledger-anim')==='off'?'hidden':''}><div class="row note" style="gap:8px;font-size:13px;justify-content:space-between">Dice: <b style="flex:1">${esc(diceSet())}${ls.get('ledger-dice-set')?'':' (my theme)'}</b><a class="btn sm" href="#dice">Change dice</a></div>
  <div class="row note" style="gap:12px;font-size:13px;margin:4px 0 6px"><label class="row" style="gap:5px"><input type="checkbox" data-dsound ${ls.get('ledger-dice-sound')!=='off'?'checked':''}> Sound</label><label class="row" style="gap:5px" title="Off: the dice stay until you clear them"><input type="checkbox" data-dfade ${ls.get('ledger-dice-fade')!=='off'?'checked':''}> Fade away</label></div></div><div class="trpool">${trExpr()||'<span class="note">Tap dice to add them</span>'}</div>${RM&&!TR.d[20]?`<p class="note" style="font-size:12px;margin:4px 0 0;text-align:center">${RM>0?'Advantage':'Disadvantage'} only changes d20 rolls, so other dice roll normally.</p>`:''}
  <div class="row" style="gap:6px;margin-top:8px"><button class="btn" id="trclr">Clear</button><button class="btn pri" id="trroll" ${trExpr()?'':'disabled'} style="flex:1">Roll</button></div>
  <div class="row" style="gap:6px;margin-top:8px"><input id="freed" placeholder="or type: 2d6+3" aria-label="Dice to roll" style="flex:1;min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:4px 8px"><button class="btn" id="freedb">Roll</button></div></div>
@@ -554,7 +579,7 @@ function castSpell(i){const sp=C.spells[i];if(!sp||!sp.n)return;const lv=+sp.l||
  let roll='';const E=(fSpell(sp.n)?.e)||sp.e||'',m=String(E).match(/(\d+)d(\d+)(\s*[+−-]\s*\d+)?/);if(m){let n=+m[1];if(lv===0)n*=1+(L>=5)+(L>=11)+(L>=17);let expr=`${n}d${m[2]}${m[3]?m[3].replace('−','-'):''}`;const heal=/heal|regain|restore/i.test(E),smod=/spell(casting)? (ability )?mod/i.test(E)?mod(C.ab[C.sa]||10):0;const x=rollExpr(expr+(smod?(smod>=0?'+':'')+smod:''));if(x)roll=`${heal?'Healing':'Damage'}: ${x.txt}${smod?' (incl. spell modifier)':''} = <b>${x.t}</b>`}
  const s=`${esc(C.name)} casts <b>${esc(sp.n)}</b>${msg.length?' · '+msg.join(' · '):''}${roll?'<br>'+roll:''}`;ch();render();toast(s,6000);logRoll(s)}
 function sheet(){if(C&&canChar(CID)&&syncRes(C))setTimeout(()=>touch(CID,'Resources updated for level'),0);const c=C,dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>`,cl=fCls(c.cls),sb=cl&&c.level>=cl.subLv&&!c.sub;
- return`${diceUi()}${sceneHtml(c)}${artBg(c)}<div class="sh">${canChar(CID)?`<button class="seal sealb" id="picb" title="${c.pic?'View the full picture':'Add a portrait'}" style="width:72px;height:72px;font-size:28px">${sealIn(c)}<span class="cam">📷</span></button>`:c.pic?`<button class="seal sealb" data-pview="${esc(CID)}" title="View the full picture" style="width:72px;height:72px;font-size:28px">${sealIn(c)}</button>`:`<div class="seal" style="width:72px;height:72px;font-size:28px">${sealIn(c)}</div>`}
+ return`${sceneHtml(c)}${artBg(c)}<div class="sh">${canChar(CID)?`<button class="seal sealb" id="picb" title="${c.pic?'View the full picture':'Add a portrait'}" style="width:72px;height:72px;font-size:28px">${sealIn(c)}<span class="cam">📷</span></button>`:c.pic?`<button class="seal sealb" data-pview="${esc(CID)}" title="View the full picture" style="width:72px;height:72px;font-size:28px">${sealIn(c)}</button>`:`<div class="seal" style="width:72px;height:72px;font-size:28px">${sealIn(c)}</div>`}
  <div><h1 data-f="name"></h1><div class="sub" data-f="line"></div></div>
  <div class="acts"><a class="btn" href="#party" style="display:grid;place-items:center;text-decoration:none;color:inherit">← Party</a><button class="btn" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button><button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>${canChar(CID)?'<button class="btn" id="editb" title="Reopen this character in the step-by-step builder">Edit in builder</button>':''}${c.level<20?'<button class="btn gold" id="lvup">Level up</button>':''}<button class="btn" data-rest="short" data-info="rule:Short Rest">Short rest</button><button class="btn pri" data-rest="long" data-info="rule:Long Rest">Long rest</button></div></div>
  <div class="row" style="justify-content:space-between;margin:-6px 0 12px"><span class="note">${owner[CID]?`Owner: <b>${esc(owner[CID])}</b> · `:''}${meta[CID]?.at?`Last change by ${esc(meta[CID].by||'someone')} ${ago(meta[CID].at)}`:''}</span><span class="row" style="gap:10px">${canChar(CID)?`<label class="inspt" title="Saved with this character: everyone who opens this sheet, including the DM, sees it in this theme">🎨<select data-ctheme="1" aria-label="Sheet theme" style="border:0;background:transparent;font-size:14px;min-height:28px"><option value="">Sheet theme: viewer’s choice</option>${Object.entries(SKINS).map(([k,n])=>`<option value="${k}" ${c.theme===k?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button class="btn sm" id="artb" title="Character art and background scene">🖼 Art &amp; scene</button>`:''}<label class="inspt${c.insp?' on':''}" title="Heroic Inspiration: reroll any die once, then it’s used up"><input type="checkbox" data-k="insp" ${c.insp?'checked':''}> Heroic Inspiration</label><button class="btn sm" id="logb" title="Every roll made on this sheet">Roll log${LOG.length?` (${LOG.length})`:''}</button>${rollModeHtml()}</span></div>
@@ -664,12 +689,13 @@ function render(){const h=location.hash.slice(1);pend=false;C=null;CID=null;cons
  else if(h==='brew'){view.innerHTML=brew();document.title='Library · Party Ledger'}
  else if(h==='dm'){view.innerHTML=dmScreen();document.title='DM screen · Party Ledger'}
  else if(h==='map'){if(typeof mapPage!=='function'){view.innerHTML='<p class="note">Opening the map…</p>'}else if(!mapRefresh()){view.innerHTML=mapPage();mapMount()}document.title=(MAP.map?.name||'Battle map')+' · Party Ledger'}
+ else if(h==='dice'){if(!$('#dicepage')){view.innerHTML=dicePage();applySkin();diceMount()}document.title='Dice · Party Ledger'}
  else{view.innerHTML=party();document.title='The Party Ledger'}
- applySkin();
+ applySkin();{const dk=$('#dicedock');if(dk){const want=!!CID||h==='map';if(want)dk.innerHTML=diceUi();else if(dk.innerHTML){dk.innerHTML='';TRAY=false}}}
  if(ro||(CID&&!canChar(CID)))view.querySelectorAll('.sh ~ * input:not(#freed),.sh ~ * select,.sh ~ * textarea,.add,.x,[data-rest],[data-hp],.pip,#lvup,#undo,#redo,[data-fapply],[data-frem],#faddb,#qaddb,#delc,#ld').forEach(e=>e.disabled=true);
  if(h==='brew'&&BE&&!canLib(BE.id))view.querySelectorAll('#bsave,#bdel').forEach(e=>e.disabled=true);
  if(CID)undoInit();upd();luRender()}
-const busy=()=>{const a=document.activeElement;return a&&(view.contains(a)||$('#modal').contains(a))&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
+const busy=()=>{const a=document.activeElement;return a&&(view.contains(a)||$('#modal').contains(a)||!!$('#dicedock')?.contains(a))&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
 let tt;let ROLLED=[];const animOn=()=>!TEST&&ls.get('ledger-anim')!=='off';
 const DSHAPE={4:'50,6 94,88 6,88',6:'12,12 88,12 88,88 12,88',8:'50,4 94,50 50,96 6,50',10:'50,4 92,40 50,96 8,40',12:'50,4 94,36 78,92 22,92 6,36',20:'50,3 92,26 92,74 50,97 8,74 8,26',100:'50,4 92,40 50,96 8,40'};
 /* ---------- 3D dice (Party Ledger dice kit): the site rolls, the kit only shows the same numbers ---------- */
@@ -678,7 +704,8 @@ const DSETN={Clockwork:'Clockwork (brass gears)',Solstice:'Solstice (cobalt glas
 const DSKIN={parchment:'Atlas',candlelit:'Sunmilk',grove:'Wildwood',arcane:'Astral',infernal:'Caldera',frost:'Frostrose',contrast:'Clockwork',moonlit:'Nightshade',velvet:'Eclipse',verdigris:'Clockwork',crimson:'Bloodglass',twilight:'Solstice',ember:'Caldera',molten:'Caldera'};
 const diceSet=()=>{const p=ls.get('ledger-dice-set');return DSETS.includes(p)?p:(DSKIN[document.documentElement.dataset.skin]||'Clockwork')};
 const loadJS=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('load '+src))};document.head.appendChild(e)});
-let DICEP=null,DROLL=null,DQ=Promise.resolve(),DTOK=0;const DSETP={},DV='3';
+let DICEP=null,DROLL=null,DQ=Promise.resolve(),DTOK=0,DBUSY=false,DHELD=false;
+function diceIdle(){DBUSY=false;if(DHELD){DHELD=false;setTimeout(()=>syncNow(),30)}}const DSETP={},DV='4';
 async function diceReady(set){if(!DICEP)DICEP=(async()=>{await loadJS('dice/ledger-dice.js?v='+DV);await loadJS('dice/geo.js?v='+DV);DROLL=window.LedgerDice(window.LedgerDiceData)})().catch(e=>{DICEP=null;throw e});await DICEP;
  if(!window.LedgerDiceData.themes[set]){if(!DSETP[set])DSETP[set]=loadJS(`dice/sets/${set}.js?v=${DV}`).catch(e=>{delete DSETP[set];throw e});await DSETP[set]}return DROLL}
 function diceClear(){const box=$('#dicebox');if(!box)return;DTOK++;box.querySelectorAll('canvas').forEach(c=>{try{DROLL&&DROLL.cancel(c)}catch(e){}});box.hidden=true;box.innerHTML=''}
@@ -694,11 +721,14 @@ function diceAnim(R,done){done=done||(()=>{});const set=diceSet(),snd=ls.get('le
   const wide=innerWidth>innerHeight*1.1,cols=groups.map(g=>{const n=g.v.length*(g.d===100?2:1);return n===3&&innerWidth>innerHeight*.9?3:Math.min(n,wide?4:2)}),GAP=.45,tot=cols.reduce((a,b)=>a+b,0)+GAP*(cols.length-1);let acc=0;
   groups.forEach((g,i)=>{g.off=(acc+cols[i]/2-tot/2)*2.26;acc+=cols[i]+GAP});
   const cs=groups.map(g=>{const c=document.createElement('canvas');c.className='dicecv'+(g.drop?' drop':'');box.appendChild(c);return c});
-  try{await Promise.all(groups.map((g,i)=>new Promise(res=>setTimeout(res,i*110)).then(()=>r.roll({canvas:cs[i],theme:set,sides:g.d,values:g.v,sound:snd&&!g.drop,vanish:fade,size:.63,offset:g.off}))))}catch(e){console.warn('dice',e)}
-  if(tok!==DTOK)return;done();
+  DBUSY=true;setTimeout(()=>{if(DBUSY)diceIdle()},4000);
+  try{await Promise.all(groups.map((g,i)=>new Promise(res=>setTimeout(res,i*110)).then(()=>r.roll({canvas:cs[i],theme:set,sides:g.d,values:g.v,sound:snd&&!g.drop,vanish:fade,size:.63,offset:g.off,dpr:1.5}))))}catch(e){console.warn('dice',e)}
+  diceIdle();if(tok!==DTOK)return;done();
   if(crit||fumble){const b=document.createElement('div');b.className='dnat '+(crit?'crit':'fumble');b.textContent=crit?'Natural 20!':'Natural 1';box.appendChild(b)}
   if(fade)setTimeout(()=>{if(tok===DTOK){box.hidden=true;box.innerHTML=''}},1450+720+120);
   else{const x=document.createElement('button');x.className='btn sm dclear';x.textContent='Clear dice';x.onclick=diceClear;box.appendChild(x)}})}
+function dicePreload(set){if(TEST||ls.get('ledger-anim')==='off')return;set=set||diceSet();diceReady(set).then(r=>[20,6,8,4,10,12,100].forEach(n=>r.texture(set,n))).catch(()=>{})}
+addEventListener('load',()=>{const go=()=>dicePreload();'requestIdleCallback' in window?setTimeout(()=>requestIdleCallback(go,{timeout:4000}),1500):setTimeout(go,2500)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dicebox')&&!$('#dicebox').hidden&&$('#dicebox .dclear'))diceClear()});
 function oldDiceAnim(R){document.getElementById('dice3')?.remove();const box=document.createElement('div');box.id='dice3';box.setAttribute('aria-hidden','true');
  box.innerHTML=R.map((x,i)=>`<div class="die3${x.drop?' drop':''}${x.d===20&&!x.drop&&x.v===20?' crit':''}${x.d===20&&!x.drop&&x.v===1?' fumble':''}" style="--i:${i};--dx:${(Math.random()*160-80)|0}px;--rot:${(Math.random()<.5?360:720)*(Math.random()<.5?1:-1)}deg"><svg viewBox="0 0 100 100"><polygon points="${DSHAPE[x.d]||DSHAPE[6]}"/></svg><b>${x.v}</b><small>d${x.d}</small></div>`).join('');
@@ -748,6 +778,11 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
  if(t.type==='checkbox')set(k,t.checked);ch();if(['conc','speed','ac','name','cls','sub','species','bg','acAuto'].includes(k)||/^gear\.|^inv\.|^ab\./.test(k))render()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy())render()},0));
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;RMX=e.shiftKey?1:e.altKey?-1:null;
+ if(d.dpick!=null){ls.set('ledger-dice-set',d.dpick||null);DP.view=diceSet();document.querySelectorAll('[data-dpick]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);x.querySelector('.dsin')?.remove();if(on)x.insertAdjacentHTML('beforeend','<span class="dsin">In use</span>')});diceShowcase();dicePreload(DP.view);$('#dtray')?.scrollIntoView({behavior:'smooth',block:'nearest'});return}
+ if(d.dpd){DP.sides=+d.dpd;if(DP.sides===100)DP.count=Math.min(DP.count,3);document.querySelectorAll('[data-dpd]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});const o=$('#dpcount');if(o)o.textContent=DP.count;return}
+ if(d.dpc){DP.count=Math.max(1,Math.min(DP.sides===100?3:6,DP.count+ +d.dpc));const o=$('#dpcount');if(o)o.textContent=DP.count;return}
+ if('dthrow' in d){$('#dtray')?.scrollIntoView({behavior:'smooth',block:'nearest'});diceThrow();return}
+ if('dback' in d){history.length>1?history.back():location.hash='#party';return}
  if(d.rm!=null){RM=+d.rm;view.querySelectorAll('[data-rm]').forEach(x=>{x.classList.toggle('on',+x.dataset.rm===RM);x.setAttribute('aria-pressed',+x.dataset.rm===RM)});return}
  if(b.id==='keyb'){const k=$('#keyin').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!k)return;KEY=k;ls.set('ledger-key',k);$('#keym').textContent='Checking…';mode='loading';V=null;syncNow().then(()=>{if(mode==='signin')toast('That key didn’t work. Check it with your DM.')});return}
  if(b.id==='signout'){KEY='';ls.set('ledger-key',null);mode='signin';chars={};render();return}
@@ -776,7 +811,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.trd){TR.d[d.trd]=(TR.d[d.trd]||0)+1;render();return}
  if(d.trm){TR.m+=+d.trm;render();return}
  if(b.id==='trclr'){TR.d={};TR.m=0;render();return}
- if(b.id==='trroll'){const e=trExpr(),x=rollExpr(e);if(x){const s=`${esc(C?.name||'Roll')} · ${esc(e)}: ${x.txt} = <b>${x.t}</b>`;toast(s);logRoll(s)}TR.d={};TR.m=0;render();return}
+ if(b.id==='trroll'){const e=trExpr(),x=rollExpr(e);if(x){const s=`${esc(C?.name||ME?.name||'Roll')} · ${esc(e)}: ${x.txt} = <b>${x.t}</b>`;toast(s);logRoll(s)}TR.d={};TR.m=0;render();return}
  if(d.campf!=null){CAMPF=d.campf;ls.set('ledger-camp',CAMPF);render();return}
  if(b.id==='campadd'){const v=($('#campnew').value||'').trim().slice(0,60);if(!v)return;DMS.camps=[...new Set([...(DMS.camps||[]),v])];saveDM();CAMPF=v;ls.set('ledger-camp',v);render();toast(`Campaign “${esc(v)}” added. Move characters into it with the menu under each card.`);return}
  if(b.id==='campdel'){DMS.camps=(DMS.camps||[]).filter(x=>x!==CAMPF);saveDM();CAMPF='';ls.set('ledger-camp','');render();return}
@@ -828,7 +863,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.roll){const cm=rollMods(d.roll);if(cm.fail&&!d.dc){const s=`${esc(C.name)} · ${esc(d.lbl)}: <b>automatic failure</b> (${esc(cm.fail)})`;toast(s);logRoll(s);return}{const base=RMX??RM,a=base>0||cm.adv.length>0,z=base<0||cm.dis.length>0;RMX=a&&z?0:a?1:z?-1:0}const m=(parseInt(F(d.roll))||0)-cm.pen,x=d20(),tot=x.r+m,crit=x.r===20;if(d.roll.startsWith('atk:'))CRIT=crit?+d.roll.split(':')[1]:null;const s=`${esc(C.name)} · ${esc(d.lbl)}: d20 ${x.txt} ${fmt(m)} = <b>${tot}</b>${cm.why.length?` <small>(${esc(cm.why.join('; '))})</small>`:''}${crit?' · natural 20!'+(d.roll.startsWith('atk:')?' Damage dice double on the next damage roll.':''):x.r===1?' · natural 1':''}`;if(d.dc){const dc=+d.dc;if(tot>=dc){toast(s+'<br><b>Saved.</b> You keep concentrating.',5000);logRoll(s+' · saved');return}const sp=C.concSp;C.conc=false;C.concSp='';ch();render();toast(s+`<br><b>Failed.</b> Concentration ${sp?'on '+esc(sp)+' ':''}ends.`,6000);logRoll(s+' · concentration broken');return}toast(s);logRoll(s);return}
  if(d.dmg!=null){const i=+d.dmg,a=C.atk[i];if(!a)return;const crit=CRIT===i;CRIT=null;const x=rollExpr(a.d,crit);if(!x){toast('No dice found in that damage text');return}const rg=C.raging&&a.a==='str'&&a.k!=='Save DC'?rageDmg(C):0;if(rg){x.t+=rg;x.txt+=` + ${rg} rage`}const s=`${esc(C.name)} · ${esc(a.n)} damage${crit?' (critical)':''}: ${x.txt} = <b>${x.t}</b>`;toast(s);logRoll(s);return}
  if(d.dice){const x=rollExpr(d.dice);if(x){const s=`${esc(C.name)} · ${esc(d.lbl)}: ${x.txt} = <b>${x.t}</b>`;toast(s);logRoll(s)}return}
- if(b.id==='freedb'){const e=$('#freed').value.trim(),x=rollExpr(e);if(!x){toast('Type dice like 2d6+3');return}const s=`${esc(C.name)} · ${esc(e)}: ${x.txt} = <b>${x.t}</b>`;toast(s);logRoll(s);return}
+ if(b.id==='freedb'){const e=$('#freed').value.trim(),x=rollExpr(e);if(!x){toast('Type dice like 2d6+3');return}const s=`${esc(C?.name||ME?.name||'Roll')} · ${esc(e)}: ${x.txt} = <b>${x.t}</b>`;toast(s);logRoll(s);return}
  if(b.id==='undo'){undo(-1);return}
  if(b.id==='redo'){undo(1);return}
  if(b.id==='faddb'){const n=$('#faddn').value.trim();if(!n)return;(C.feats??=[]).push(featAuto(C,newFeat(n,'Added on the sheet')));ch();render();return}

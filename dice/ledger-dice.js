@@ -295,7 +295,7 @@ function LedgerDice(data){
   })
   return out
  }
- async function roll({canvas,theme='Solstice',sides=20,count=1,values,sound=false,vanish=true,size=1,offset=0}){
+ async function roll({canvas,theme='Solstice',sides=20,count=1,values,sound=false,vanish=true,size=1,offset=0,dpr=2}){
   if(!data.themes[theme]?.[sides]||!Number.isInteger(count)||count<1||count>6||values&&(!Array.isArray(values)||!values.length||values.length>6))throw RangeError('Invalid roll')
   cancel(canvas);if(sound)unlock()
   values=values||Array.from({length:count},()=>1+randomInt(sides))
@@ -304,7 +304,7 @@ function LedgerDice(data){
   let poses=[];await new Promise((done,fail)=>{
    function frame(now){
     try{
-    let W=canvas.clientWidth,H=canvas.clientHeight,scale=Math.min(devicePixelRatio||1,2)
+    let W=canvas.clientWidth,H=canvas.clientHeight,scale=Math.min(devicePixelRatio||1,dpr)
     if(canvas.width!==Math.round(W*scale)||canvas.height!==Math.round(H*scale)){canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale)}
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H)
     let cols=Math.min(dice.length,W>H*1.1?4:2)
