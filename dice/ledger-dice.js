@@ -295,7 +295,7 @@ function LedgerDice(data){
   })
   return out
  }
- async function roll({canvas,theme='Solstice',sides=20,count=1,values,sound=false,vanish=true,size=1}){
+ async function roll({canvas,theme='Solstice',sides=20,count=1,values,sound=false,vanish=true,size=1,offset=0}){
   if(!data.themes[theme]?.[sides]||!Number.isInteger(count)||count<1||count>6||values&&(!Array.isArray(values)||!values.length||values.length>6))throw RangeError('Invalid roll')
   cancel(canvas);if(sound)unlock()
   values=values||Array.from({length:count},()=>1+randomInt(sides))
@@ -315,7 +315,7 @@ function LedgerDice(data){
      if(t<1)finished=false
      if(t<0)return
      let line=Math.floor(i/cols),number=Math.min(dice.length-line*cols,cols)
-     let endX=W/2+(i%cols-(number-1)/2)*2.26*r,endY=H/2+(line-(rows-1)/2)*2.2*r
+     let endX=W/2+offset*r+(i%cols-(number-1)/2)*2.26*r,endY=H/2+(line-(rows-1)/2)*2.2*r
      let travel=(1-t)**2.45,breaks=[0,.4,.66,.84,.95,1],bounce=breaks.findIndex(x=>x>t)-1
      if(bounce<0)bounce=5
      let f=bounce===5?1:(t-breaks[bounce])/(breaks[bounce+1]-breaks[bounce])

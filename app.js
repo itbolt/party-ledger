@@ -678,7 +678,7 @@ const DSETN={Clockwork:'Clockwork (brass gears)',Solstice:'Solstice (cobalt glas
 const DSKIN={parchment:'Atlas',candlelit:'Sunmilk',grove:'Wildwood',arcane:'Astral',infernal:'Caldera',frost:'Frostrose',contrast:'Clockwork',moonlit:'Nightshade',velvet:'Eclipse',verdigris:'Clockwork',crimson:'Bloodglass',twilight:'Solstice',ember:'Caldera',molten:'Caldera'};
 const diceSet=()=>{const p=ls.get('ledger-dice-set');return DSETS.includes(p)?p:(DSKIN[document.documentElement.dataset.skin]||'Clockwork')};
 const loadJS=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('load '+src))};document.head.appendChild(e)});
-let DICEP=null,DROLL=null,DQ=Promise.resolve(),DTOK=0;const DSETP={},DV='2';
+let DICEP=null,DROLL=null,DQ=Promise.resolve(),DTOK=0;const DSETP={},DV='3';
 async function diceReady(set){if(!DICEP)DICEP=(async()=>{await loadJS('dice/ledger-dice.js?v='+DV);await loadJS('dice/geo.js?v='+DV);DROLL=window.LedgerDice(window.LedgerDiceData)})().catch(e=>{DICEP=null;throw e});await DICEP;
  if(!window.LedgerDiceData.themes[set]){if(!DSETP[set])DSETP[set]=loadJS(`dice/sets/${set}.js?v=${DV}`).catch(e=>{delete DSETP[set];throw e});await DSETP[set]}return DROLL}
 function diceClear(){const box=$('#dicebox');if(!box)return;DTOK++;box.querySelectorAll('canvas').forEach(c=>{try{DROLL&&DROLL.cancel(c)}catch(e){}});box.hidden=true;box.innerHTML=''}
@@ -690,8 +690,11 @@ function diceAnim(R,done){done=done||(()=>{});const set=diceSet(),snd=ls.get('le
  DQ=DQ.catch(()=>{}).then(async()=>{let r;try{r=await diceReady(set)}catch(e){oldDiceAnim(R);setTimeout(done,900);return}
   let box=$('#dicebox');if(!box){box=document.createElement('div');box.id='dicebox';box.setAttribute('aria-hidden','true');document.body.appendChild(box)}
   box.querySelectorAll('canvas').forEach(c=>r.cancel(c));const tok=++DTOK;box.innerHTML='';box.className='';box.hidden=false;
-  const cs=groups.map(g=>{const c=document.createElement('canvas');c.className='dicecv'+(g.drop?' drop':'');c.style.setProperty('--n',g.v.length*(g.d===100?2:1));box.appendChild(c);return c});
-  try{await Promise.all(groups.map((g,i)=>new Promise(res=>setTimeout(res,i*110)).then(()=>r.roll({canvas:cs[i],theme:set,sides:g.d,values:g.v,sound:snd&&!g.drop,vanish:fade,size:.6}))))}catch(e){console.warn('dice',e)}
+  /* every group gets the whole screen (so dice fly in from the real edges); each lands at its own spot so they end up side by side */
+  const wide=innerWidth>innerHeight*1.1,cols=groups.map(g=>{const n=g.v.length*(g.d===100?2:1);return n===3&&innerWidth>innerHeight*.9?3:Math.min(n,wide?4:2)}),GAP=.45,tot=cols.reduce((a,b)=>a+b,0)+GAP*(cols.length-1);let acc=0;
+  groups.forEach((g,i)=>{g.off=(acc+cols[i]/2-tot/2)*2.26;acc+=cols[i]+GAP});
+  const cs=groups.map(g=>{const c=document.createElement('canvas');c.className='dicecv'+(g.drop?' drop':'');box.appendChild(c);return c});
+  try{await Promise.all(groups.map((g,i)=>new Promise(res=>setTimeout(res,i*110)).then(()=>r.roll({canvas:cs[i],theme:set,sides:g.d,values:g.v,sound:snd&&!g.drop,vanish:fade,size:.63,offset:g.off}))))}catch(e){console.warn('dice',e)}
   if(tok!==DTOK)return;done();
   if(crit||fumble){const b=document.createElement('div');b.className='dnat '+(crit?'crit':'fumble');b.textContent=crit?'Natural 20!':'Natural 1';box.appendChild(b)}
   if(fade)setTimeout(()=>{if(tok===DTOK){box.hidden=true;box.innerHTML=''}},1450+720+120);
