@@ -370,7 +370,9 @@ textarea.grow.tall{min-height:88px}
 :root[data-skin=infernal]{color-scheme:dark;--bg:#110909;--paper:#1c0f0f;--field:#271515;--ink:#f3dbd1;--mute:#c09a8d;--line:#5a2a22;--red:#ff6a3d;--gold:#e9a23b;--hp:#9ccf6a;--onred:#160b0b}
 :root[data-skin=frost]{color-scheme:light;--bg:#e3ecf2;--paper:#f6fafd;--field:#ffffff;--ink:#1b2935;--mute:#53697b;--line:#a8bed0;--red:#2b6a9a;--gold:#6b8eb0;--hp:#3f8a6a;--onred:#ffffff}
 .btn.pri,.seal,.cchip.on,.die3 b{color:var(--onred,#fbf5e6)}
-.skinsel{min-height:34px;border-radius:6px;border:1px solid #ffffff40;background:transparent;color:inherit;font-size:14px;padding:0 6px}.skinsel option{color:#000}
+.skinsel{min-height:34px;border-radius:6px;border:1px solid #ffffff40;background:transparent;color:inherit;font-size:14px;padding:0 6px}/* open dropdown lists: always the theme's own page and text colours (Windows draws them with the theme's light/dark mode) */
+select option,select optgroup{background:var(--paper);color:var(--ink)}
+select optgroup{font-weight:700;color:var(--red)}
 .rbox{background:color-mix(in srgb,var(--paper) 86%,var(--gold));border-color:color-mix(in srgb,var(--line) 60%,var(--gold))}.rbox .lbl{color:color-mix(in srgb,var(--ink) 45%,var(--gold))}
 
 :root[data-skin=moonlit]{color-scheme:light;--bg:#d9d6ee;--paper:#f3f1fb;--field:#fbfaff;--ink:#24224a;--mute:#5d5a86;--line:#a9a4d6;--red:#4b45a0;--gold:#8a78c8;--hp:#4f8f7a;--onred:#ffffff}
