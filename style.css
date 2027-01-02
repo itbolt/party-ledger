@@ -714,11 +714,11 @@ textarea.grow.tall{min-height:88px}
 @keyframes lvcrow{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tk{transition:none!important}.tk.walk .tk-in,.tk.walk .spimg,.mbanner .mb-in,.lvc-face,.lvc-list li{animation:none!important}}
 /* 3D dice overlay */
-#dicebox{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex}
+#dicebox{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;justify-content:center}
 #dicebox[hidden]{display:none}
-#dicebox .dicecv{flex:1 1 0;min-width:0;height:100%;display:block}
-#dicebox .dicecv.drop{opacity:.42;filter:saturate(.5);flex-grow:.7}
-#dicebox .dnat{position:absolute;left:50%;top:calc(50% + 150px);transform:translateX(-50%);font:700 30px/1 var(--head,Georgia),serif;letter-spacing:.04em;padding:8px 22px;border-radius:999px;animation:dnat .5s cubic-bezier(.2,1.6,.4,1) both;white-space:nowrap}
+#dicebox .dicecv{flex:0 1 calc(var(--n,1) * 168px + 40px);min-width:0;height:100%;display:block}
+#dicebox .dicecv.drop{opacity:.42;filter:saturate(.5)}
+#dicebox .dnat{position:absolute;left:50%;top:calc(50% + 95px);transform:translateX(-50%);font:700 30px/1 var(--head,Georgia),serif;letter-spacing:.04em;padding:8px 22px;border-radius:999px;animation:dnat .5s cubic-bezier(.2,1.6,.4,1) both;white-space:nowrap}
 #dicebox .dnat.crit{color:#3a2600;background:radial-gradient(circle,#ffe9a6,#e2a93b);box-shadow:0 0 40px #ffd36a99}
 #dicebox .dnat.fumble{color:#fff;background:#8b1e1e;box-shadow:0 0 30px #c0392b88}
 #dicebox .dclear{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);pointer-events:auto}

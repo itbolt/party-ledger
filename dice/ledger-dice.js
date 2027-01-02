@@ -295,7 +295,7 @@ function LedgerDice(data){
   })
   return out
  }
- async function roll({canvas,theme='Solstice',sides=20,count=1,values,sound=false,vanish=true}){
+ async function roll({canvas,theme='Solstice',sides=20,count=1,values,sound=false,vanish=true,size=1}){
   if(!data.themes[theme]?.[sides]||!Number.isInteger(count)||count<1||count>6||values&&(!Array.isArray(values)||!values.length||values.length>6))throw RangeError('Invalid roll')
   cancel(canvas);if(sound)unlock()
   values=values||Array.from({length:count},()=>1+randomInt(sides))
@@ -309,7 +309,7 @@ function LedgerDice(data){
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H)
     let cols=Math.min(dice.length,W>H*1.1?4:2)
     if(dice.length==3&&W>H*.9)cols=3
-    let rows=Math.ceil(dice.length/cols),r=Math.min(119,W/(cols*2.37),(H-26)/(rows*2.4)),finished=true
+    let rows=Math.ceil(dice.length/cols),r=Math.min(119,W/(cols*2.37),(H-26)/(rows*2.4))*size,finished=true
     dice.forEach(({n,v,image,delay,spin,angle},i)=>{
      let t=reduced?1:Math.min(1,(now-start-delay)/1310)
      if(t<1)finished=false
